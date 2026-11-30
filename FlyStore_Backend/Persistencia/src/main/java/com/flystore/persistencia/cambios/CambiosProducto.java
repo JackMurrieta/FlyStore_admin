@@ -9,12 +9,12 @@ import java.util.Map;
 /**
  * Lo que guarda la edición de un producto (CU-03 S1), ya validado por Negocio. Lo que no viene se
  * quita: variantes que no están en {@code existencias}, imágenes que no están en {@code imagenes} y
- * todos los precios anteriores.
+ * los precios cuyos tipos ya no se envian.
  *
  * @param existencias     variantes que se conservan (id → nueva existencia)
  * @param variantesNuevas variantes nuevas con talla y color por nombre (se resuelven contra el catálogo)
  * @param imagenes        galería en orden; cada imagen con el nombre de su color
- * @param precios         esquemas de precio que reemplazan a los anteriores
+ * @param precios         esquemas finales: actualiza los existentes y agrega o quita tipos
  */
 public record CambiosProducto(
         String clave,

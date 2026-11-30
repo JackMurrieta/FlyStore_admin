@@ -249,10 +249,23 @@ public class ProductoDAO implements IProductoDAO {
             imagen.setOrden(orden);
         }
 
-        producto.getPrecios().clear();
-        for (var precio : cambios.precios()) {
-            precio.setProducto(producto);
-            producto.getPrecios().add(precio);
+        // Hay un indice unico por (producto_id, tipo_precio). Reemplazar toda la lista
+        // puede insertar el mismo tipo antes de borrar su fila anterior. Se conserva su identidad.
+        var tiposSolicitados = EnumSet.noneOf(TipoPrecio.class);
+        cambios.precios().forEach(precio -> tiposSolicitados.add(precio.getTipoPrecio()));
+        producto.getPrecios().removeIf(precio -> !tiposSolicitados.contains(precio.getTipoPrecio()));
+        var preciosPorTipo = new EnumMap<TipoPrecio, PrecioProducto>(TipoPrecio.class);
+        producto.getPrecios().forEach(precio -> preciosPorTipo.put(precio.getTipoPrecio(), precio));
+        for (var solicitado : cambios.precios()) {
+            var existente = preciosPorTipo.get(solicitado.getTipoPrecio());
+            if (existente != null) {
+                existente.setPrecio(solicitado.getPrecio());
+                existente.setMinPiezas(solicitado.getMinPiezas());
+            } else {
+                solicitado.setProducto(producto);
+                producto.getPrecios().add(solicitado);
+                preciosPorTipo.put(solicitado.getTipoPrecio(), solicitado);
+            }
         }
         entityManager.flush();
     }
