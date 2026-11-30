@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -115,6 +116,19 @@ public class GlobalExceptionHandler {
         }
         return respuesta.body(new ErrorDTO("METODO_NO_PERMITIDO",
                 "El método " + ex.getMethod() + " no está permitido en esta ruta"));
+    }
+
+    /**
+     * Sesión válida pero sin el rol que exige la ruta (@PreAuthorize): 403. El rechazo se lanza
+     * dentro del controlador, así que sin este manejador caía en handleGenericException y un
+     * empleado que abría el carrito recibía 500.
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorDTO> handleAccesoDenegado(AccessDeniedException ex) {
+        logger.warn("Acceso denegado: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(new ErrorDTO("ACCESO_DENEGADO", "No tienes permiso para realizar esta acción"));
     }
 
     /**
