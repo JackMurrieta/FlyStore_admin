@@ -82,6 +82,8 @@ La tienda lee el contenido sin sesión en `GET /api/contenido/inicio` (carrusel,
 
 Desactivar un cliente o un empleado bloquea su inicio de sesión en Supabase (`ban_duration`) y, mientras su token siga vigente, `SupabaseJwtConverter` responde 401. Desactivar una marca oculta sus productos de la tienda sin cambiar su estado.
 
+Las plantillas de correo de Supabase (Authentication → Emails) no usan `{{ .ConfirmationURL }}`: ese enlace confirma en Supabase pero no pasa por el backend, así que no se crea el cliente ni se abre la sesión. El enlace de **Confirm signup** es `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=email`. **Reset password** usa `type=recovery` y **Change email address** usa `type=email_change`. Site URL debe ser la URL del front. Si una cuenta quedó confirmada sin pasar por ahí, el login completa al cliente con los datos del registro.
+
 La invitación de empleados usa la clave `SUPABASE_SECRET_KEY`. En Supabase → Authentication → Emails → **Invite user**, el enlace debe apuntar al frontend igual que las demás plantillas: `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=invite`. El empleado abre el enlace, crea su contraseña y entra al panel.
 
 Las pruebas de negocio y mapeo de registro viven en Negocio, las de conexión y mapeo JPA en Persistencia y las de REST, seguridad y arquitectura en API. Verifican también la ubicación física de las clases y las dependencias entre POM. Se ejecutan sin una base ni un proyecto Supabase y no sustituyen las pruebas de integración contra el esquema real. Docker compila todos los proyectos con `mvn clean verify` y utiliza `/health` como sonda.

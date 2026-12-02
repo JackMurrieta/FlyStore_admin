@@ -1,5 +1,6 @@
 package com.flystore.modulos.autenticacion;
 
+import com.flystore.contratos.autenticacion.LoginRequest;
 import com.flystore.dominio.excepcion.NegocioException;
 import com.flystore.dominio.excepcion.TipoError;
 import com.flystore.modulos.autenticacion.aplicacion.AuthBO;
@@ -131,6 +132,24 @@ class AuthCuentaTest {
                 .confirmarCuenta("hash", "email_change");
         assertNull(confirmacion.sesion());
         assertTrue(confirmacion.mensaje().contains("otro correo"));
+    }
+
+    @Test
+    void loginCompletaElClienteDeUnRegistroConfirmadoFueraDeLaTienda() {
+        var ident = identidad("ana@gmail.com", List.of("email"),
+                Map.of("nombre", "Ana", "apellidos", "Torres", "tipo_cliente", "BASE", "telefono", "6441234567"));
+        var respuesta = servicio((m, a) -> sesion(ident)).login(new LoginRequest("ana@gmail.com", "Secreta123!"));
+        assertEquals("Ana", guardado.get().getNombre());
+        assertEquals("cliente", respuesta.tipoUsuario());
+    }
+
+    @Test
+    void loginSinRegistroDeLaTiendaNoCreaClientes() {
+        var ident = identidad("viejo.admin@correo.mx", List.of("email"), Map.of());
+        var ex = assertThrows(NegocioException.class,
+                () -> servicio((m, a) -> sesion(ident)).login(new LoginRequest("viejo.admin@correo.mx", "x")));
+        assertEquals(TipoError.USUARIO_NO_ENCONTRADO, ex.getTipoError());
+        assertNull(guardado.get());
     }
 
     @Test

@@ -105,6 +105,7 @@ public class AuthBO implements IAuthBO {
     }
 
     @Override
+    @Transactional
     public AuthResponse login(LoginRequest request) {
         logger.info("Iniciando sesión: {}", request.email());
 
@@ -117,8 +118,13 @@ public class AuthBO implements IAuthBO {
 
             UUID authId = UUID.fromString(sesion.user().id());
 
-            // 2. Buscar usuario en BD local
+            // 2. Buscar usuario en BD local. Si se registró en la tienda y confirmó su correo
+            //    pero el enlace no pasó por /auth/confirmar, el cliente se completa aquí.
             Usuario usuario = buscarUsuarioPorAuthId(authId);
+            if (usuario == null && sesion.user().userMetadata().containsKey("tipo_cliente")) {
+                logger.info("Completando cliente de registro confirmado {}", authId);
+                usuario = obtenerOCrearCliente(sesion.user());
+            }
 
             if (usuario == null) {
                 logger.warn("Usuario {} no encontrado en BD local", authId);
