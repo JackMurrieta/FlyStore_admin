@@ -256,6 +256,17 @@ public class AuthController {
     }
 
     /**
+     * POST /api/auth/reenviar-confirmacion «No me llegó el correo» al registrarse. Responde 202
+     * aunque el correo no tenga cuenta; Supabase permite un envío por minuto (429 si se repite antes).
+     */
+    @PostMapping("/reenviar-confirmacion")
+    public ResponseEntity<MensajeDTO> reenviarConfirmacion(@Valid @RequestBody RecuperarContrasenaRequest request) {
+        authBO.reenviarConfirmacion(request.correo());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(new MensajeDTO(
+                "Te reenviamos el correo de confirmación. Revisa también la carpeta de spam."));
+    }
+
+    /**
      * POST /api/auth/confirmar Recibe el token_hash del enlace del correo (la página
      * /auth/confirmar del front lo reenvía), lo verifica con Supabase y abre la sesión en cookies.
      */

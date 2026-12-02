@@ -81,6 +81,9 @@ public interface IAuthBO {
     /** «Olvidé mi contraseña»: envía el enlace para restablecerla. */
     void recuperarContrasena(String correo);
 
+    /** «No me llegó el correo»: reenvía el enlace para confirmar la cuenta recién creada. */
+    void reenviarConfirmacion(String correo);
+
     /** Confirma un enlace de correo (token_hash): registro, recuperación o cambio de correo. */
     ConfirmacionCuenta confirmarCuenta(String tokenHash, String tipo);
 

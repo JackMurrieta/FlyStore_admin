@@ -369,6 +369,12 @@ public class AuthBO implements IAuthBO {
     }
 
     @Override
+    public void reenviarConfirmacion(String correo) {
+        // Igual que la recuperación: misma respuesta exista o no la cuenta. Supabase limita a un envío por minuto.
+        supabaseGateway.reenviarConfirmacion(correo.trim().toLowerCase(Locale.ROOT));
+    }
+
+    @Override
     @Transactional
     public ConfirmacionCuenta confirmarCuenta(String tokenHash, String tipo) {
         SesionAutenticada sesion = supabaseGateway.verificarToken(tokenHash, tipo);

@@ -64,6 +64,9 @@ public interface IProveedorAutenticacion {
     /** Envía el correo para restablecer la contraseña. No revela si el correo existe. */
     void enviarRecuperacion(String correo);
 
+    /** Vuelve a enviar el correo para confirmar el registro. No revela si el correo existe. */
+    void reenviarConfirmacion(String correo);
+
     /**
      * Verifica el token_hash de un enlace de correo (registro, recuperación o cambio de correo).
      * @return sesión abierta por el enlace; sin accessToken si el proveedor espera otra confirmación.

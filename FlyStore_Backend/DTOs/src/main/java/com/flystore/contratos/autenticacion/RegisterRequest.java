@@ -3,6 +3,7 @@ package com.flystore.contratos.autenticacion;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -25,7 +26,8 @@ public record RegisterRequest(
 
         @JsonProperty("password")
         @NotBlank(message = "La contraseña es requerida")
-        @Size(min = 6, message = "La contraseña debe tener al menos 6 caracteres")
+        @Size(min = ReglasContrasena.MINIMO, max = ReglasContrasena.MAXIMO, message = ReglasContrasena.MENSAJE_LARGO)
+        @Pattern(regexp = ReglasContrasena.CARACTERES, message = ReglasContrasena.MENSAJE_CARACTERES)
         String password,
 
         @JsonProperty("telefono")

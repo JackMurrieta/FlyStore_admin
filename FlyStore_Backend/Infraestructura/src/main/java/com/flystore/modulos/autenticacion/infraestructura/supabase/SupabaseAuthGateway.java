@@ -217,6 +217,16 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
     }
 
     @Override
+    public void reenviarConfirmacion(String correo) {
+        ejecutar("reenviar confirmación", () -> restClient.post()
+                .uri("/auth/v1/resend")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("type", "signup", "email", correo))
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    @Override
     public SesionAutenticada verificarToken(String tokenHash, String tipo) {
         if (!TIPOS_TOKEN.contains(tipo)) throw new NegocioException(TipoError.DATOS_INVALIDOS, "Enlace no válido");
         return ejecutar("verificar enlace", () -> normalizarPermisivo(restClient.post()
@@ -399,7 +409,7 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
             return new NegocioException(TipoError.EMAIL_YA_REGISTRADO, "El email ya está registrado");
         }
         if (body.contains("email_not_confirmed")) {
-            return new NegocioException(TipoError.EMAIL_NO_CONFIRMADO, "Debes confirmar tu email primero");
+            return new NegocioException(TipoError.EMAIL_NO_CONFIRMADO, "Confirma tu correo para entrar: abre el enlace que te enviamos o pide uno nuevo");
         }
         if (body.contains("over_request_rate_limit") || body.contains("over_email_send_rate_limit")) {
             return new NegocioException(TipoError.DEMASIADAS_SOLICITUDES, "Demasiadas solicitudes, intenta más tarde");
@@ -408,7 +418,7 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
             return new NegocioException(TipoError.DATOS_INVALIDOS, "La nueva contraseña debe ser distinta de la actual");
         }
         if (body.contains("weak_password")) {
-            return new NegocioException(TipoError.DATOS_INVALIDOS, "La contraseña no cumple los requisitos de seguridad; usa una más larga, con letras y números");
+            return new NegocioException(TipoError.DATOS_INVALIDOS, "La contraseña debe tener al menos 8 caracteres, con minúscula, mayúscula, número y símbolo");
         }
         if (body.contains("email_exists") || body.contains("email_address_not_authorized")) {
             return new NegocioException(TipoError.EMAIL_YA_REGISTRADO, "Ese correo ya está registrado en otra cuenta");
