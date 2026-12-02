@@ -125,7 +125,8 @@ public class PerfilController {
 
     /**
      * El JWT de Supabase registra cómo se abrió la sesión en el claim amr: [{method, timestamp}].
-     * Solo se acepta «recovery» de los últimos minutos.
+     * Solo se acepta «recovery» (olvidé mi contraseña) o «invite» (empleado invitado que crea su
+     * contraseña) de los últimos minutos.
      */
     static boolean recuperacionReciente(Authentication sesion) {
         if (!(sesion instanceof JwtAuthenticationToken token)) return false;
@@ -133,7 +134,7 @@ public class PerfilController {
         if (!(amr instanceof List<?> metodos)) return false;
         long limite = Instant.now().getEpochSecond() - MINUTOS_RECUPERACION * 60;
         return metodos.stream().anyMatch(m -> m instanceof Map<?, ?> metodo
-                && "recovery".equals(metodo.get("method"))
+                && ("recovery".equals(metodo.get("method")) || "invite".equals(metodo.get("method")))
                 && metodo.get("timestamp") instanceof Number marca && marca.longValue() >= limite);
     }
 }

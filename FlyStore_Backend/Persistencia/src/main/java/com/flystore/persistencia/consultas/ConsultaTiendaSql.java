@@ -26,11 +26,15 @@ public final class ConsultaTiendaSql {
     private static final String CON_ACENTO = "áàäâãéèëêíìïîóòöôõúùüûñç";
     private static final String SIN_ACENTO = "aaaaaeeeeiiiiooooouuuunc";
 
-    /** Producto visible: estado público, alguna variante con existencia y al menos un precio. */
+    /**
+     * Producto visible: estado público, alguna variante con existencia, al menos un precio y su marca
+     * activa (una marca desactivada oculta sus productos sin cambiar el estado de cada uno).
+     */
     public static final String VISIBLE = "cast(p.estado_producto as text) in (" + ESTADOS_VISIBLES + ")"
             + " and exists (select 1 from variante_producto v0 where v0.producto_id = p.id and v0.stock > 0)"
             + " and exists (select 1 from precio_producto pp0 where pp0.producto_id = p.id"
-            + " and pp0.precio is not null and pp0.min_piezas is not null and pp0.tipo_precio is not null)";
+            + " and pp0.precio is not null and pp0.min_piezas is not null and pp0.tipo_precio is not null)"
+            + " and not exists (select 1 from marca mv0 where mv0.id = p.marca_id and mv0.activo = false)";
 
     /** Esquema de precio completo (los demás no se pueden cobrar). */
     private static final String PRECIO_VALIDO = "pp.precio is not null and pp.min_piezas is not null and pp.tipo_precio is not null";
@@ -137,6 +141,11 @@ public final class ConsultaTiendaSql {
     /** ¿El producto se muestra en la tienda? */
     public static String esVisible() {
         return "select count(*) from producto p where p.id = :idProducto and " + VISIBLE;
+    }
+
+    /** De los ids dados, los que se muestran en la tienda (contenido del inicio). */
+    public static String visiblesEntre() {
+        return "select p.id from producto p where p.id in (:ids) and " + VISIBLE;
     }
 
     public <Q extends Query> Q aplicar(Q query) {

@@ -72,6 +72,8 @@ public class SecurityConfig {
                 .requestMatchers(CatalogoPublico.RUTAS_ADMIN).hasAnyRole("ADMIN", "EMPLEADO")
                 // CU-01: catálogo de la tienda por línea y ficha de producto, sin sesión
                 .requestMatchers(HttpMethod.GET, CatalogoPublico.RUTAS).permitAll()
+                // Contenido del sitio que ve la tienda (carrusel, filas del inicio, textos del pie)
+                .requestMatchers(HttpMethod.GET, ContenidoPublico.RUTAS).permitAll()
 
                 .requestMatchers("/api/admin/**", "/api/productos", "/api/productos/**", "/api/catalogo/**").hasAnyRole("ADMIN", "EMPLEADO")
                 .anyRequest().authenticated()

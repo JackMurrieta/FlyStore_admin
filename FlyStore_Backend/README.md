@@ -35,7 +35,7 @@ Se revisaron `../StarUml/flyStore.mdj` y `../StarUml/diagramFly.mdj`. Contienen 
 
 ## Compilación y ejecución
 
-Para una base Supabase nueva, ejecutar primero [el esquema inicial con datos de prueba](Persistencia/migraciones/000_esquema_inicial.sql) desde SQL Editor. Incluye 25 tablas y tres productos; ver [las instrucciones](Persistencia/migraciones/LEEME.md). El inicial ya incorpora la migración de catálogo. No ejecutarlo sobre una base existente.
+Para una base Supabase nueva, ejecutar primero [el esquema inicial con datos de prueba](Persistencia/migraciones/000_esquema_inicial.sql) desde SQL Editor. Incluye 30 tablas y tres productos; ver [las instrucciones](Persistencia/migraciones/LEEME.md). El inicial ya incorpora la migración de catálogo. No ejecutarlo sobre una base existente.
 
 Requisitos: JDK 21 y Maven 3.9 o superior.
 
@@ -65,5 +65,23 @@ APP_COOKIE_SECURE=false
 En producción usar HTTPS y `APP_COOKIE_SECURE=true`. `APP_COOKIE_DOMAIN` es opcional. Las cookies conservan `SameSite=Strict`: frontend y backend deben desplegarse en el mismo sitio para que funcione la sesión. La política CSRF existente continúa desactivada; revisar esa decisión si se cambia a cookies entre sitios.
 
 Las rutas `/api/auth/**` validan credenciales y tokens dentro del caso de uso. `/health` es una sonda pública del proceso, no de conexión a la base. `/api/admin/**` requiere ADMIN o EMPLEADO; las demás rutas requieren autenticación. Al incorporar consultas públicas de catálogo hay que declararlas explícitamente en `SecurityConfig`.
+
+## Administración de la tienda
+
+Rutas del panel (`/admin` en el frontend). Todas exigen sesión de personal; Empleados es solo del administrador.
+
+| Sección | Rutas | Quién |
+| --- | --- | --- |
+| Clientes | `GET /api/admin/clientes`, `GET /api/admin/clientes/{id}`, `PATCH .../{id}/tipo`, `PATCH .../{id}/estado` | ADMIN y EMPLEADO |
+| Empleados | `GET /api/admin/empleados`, `POST /api/admin/empleados` (invitación), `PATCH .../{id}/estado` | ADMIN |
+| Marcas | `GET/POST /api/admin/marcas`, `PUT/DELETE /api/admin/marcas/{id}` (multipart «marca» + «logo») | ADMIN y EMPLEADO |
+| Códigos de descuento | `GET/POST /api/admin/codigos-descuento`, `PUT .../{id}`, `PATCH .../{id}/estado` | ADMIN y EMPLEADO |
+| Contenido del sitio | `/api/admin/contenido/banners`, `/secciones`, `/textos` (y `/orden` para reordenar) | ADMIN y EMPLEADO |
+
+La tienda lee el contenido sin sesión en `GET /api/contenido/inicio` (carrusel, tarjetas promocionales, filas de productos y textos) y `GET /api/contenido/sitio` (textos del pie). Requiere `Persistencia/migraciones/006_contenido_sitio.sql`.
+
+Desactivar un cliente o un empleado bloquea su inicio de sesión en Supabase (`ban_duration`) y, mientras su token siga vigente, `SupabaseJwtConverter` responde 401. Desactivar una marca oculta sus productos de la tienda sin cambiar su estado.
+
+La invitación de empleados usa la clave `SUPABASE_SECRET_KEY`. En Supabase → Authentication → Emails → **Invite user**, el enlace debe apuntar al frontend igual que las demás plantillas: `{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=invite`. El empleado abre el enlace, crea su contraseña y entra al panel.
 
 Las pruebas de negocio y mapeo de registro viven en Negocio, las de conexión y mapeo JPA en Persistencia y las de REST, seguridad y arquitectura en API. Verifican también la ubicación física de las clases y las dependencias entre POM. Se ejecutan sin una base ni un proyecto Supabase y no sustituyen las pruebas de integración contra el esquema real. Docker compila todos los proyectos con `mvn clean verify` y utiliza `/health` como sonda.

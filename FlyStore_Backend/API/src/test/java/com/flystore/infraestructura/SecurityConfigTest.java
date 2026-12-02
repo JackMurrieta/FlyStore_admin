@@ -87,6 +87,21 @@ class SecurityConfigTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test void contenidoDelSitioEsPublicoParaLeerYSoloElPersonalLoEdita() throws Exception {
+        for (var ruta : new String[]{"/api/contenido/inicio", "/api/contenido/sitio"}) {
+            mvc.perform(get(ruta)).andExpect(status().isOk());
+            mvc.perform(get(ruta).cookie(new Cookie("access_token", "vencido"))).andExpect(status().isOk());
+        }
+        mvc.perform(put("/api/contenido/sitio")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/admin/contenido/textos")).andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/admin/contenido/textos").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
+                .andExpect(status().isForbidden());
+        for (var rol : new String[]{"ROLE_ADMIN", "ROLE_EMPLEADO"}) {
+            mvc.perform(put("/api/admin/contenido/textos").with(jwt().authorities(new SimpleGrantedAuthority(rol))))
+                    .andExpect(status().isOk());
+        }
+    }
+
     @Test void cookieAccessVencidaNoImpideLlegarAlCasoDeUsoRefresh() throws Exception {
         mvc.perform(post("/api/auth/refresh").cookie(new Cookie("access_token", "vencido"),
                         new Cookie("refresh_token", "vigente")))
@@ -113,5 +128,7 @@ class SecurityConfigTest {
         @PostMapping("/api/auth/refresh") String refresh() { return "ok"; }
         @GetMapping({"/api/catalogo/{linea}", "/api/catalogo/productos/{id}", "/api/catalogo/categorias/{id}/tallas"}) String catalogo() { return "ok"; }
         @PostMapping("/api/catalogo/{linea}") String escribirCatalogo() { return "ok"; }
+        @GetMapping({"/api/contenido/inicio", "/api/contenido/sitio"}) String contenido() { return "ok"; }
+        @PutMapping({"/api/contenido/sitio", "/api/admin/contenido/textos"}) String editarContenido() { return "ok"; }
     }
 }

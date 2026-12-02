@@ -1,5 +1,8 @@
 package com.flystore.modulos.autenticacion.aplicacion;
 
+import com.flystore.contratos.administrarusuarios.ClienteAdminDTO;
+import com.flystore.contratos.administrarusuarios.DireccionClienteDTO;
+import com.flystore.contratos.administrarusuarios.PaginaClientesDTO;
 import com.flystore.contratos.gestionarventa.DatosEntregaDTO;
 import com.flystore.persistencia.entidades.Cliente;
 import com.flystore.persistencia.entidades.DatosEntrega;
@@ -54,4 +57,29 @@ public interface IClienteBO {
      * encontrar los pedidos de un cliente.
      */
     List<Long> buscarIdsPorNombreOTelefono(String texto);
+
+    // ===== Administrar clientes (panel del personal: admin y empleados) =====
+
+    /**
+     * Página de clientes (20 por página, desde la 1) del registro más reciente al más antiguo.
+     * @param texto  nombre, correo o teléfono (opcional).
+     * @param tipo   BASE, MAYOREO, DISTRIBUIDOR, EMPRENDEDOR o SOCIO_COMERCIAL (opcional).
+     * @param estado ACTIVO o INACTIVO (opcional).
+     */
+    PaginaClientesDTO buscarClientes(String texto, String tipo, String estado, int pagina);
+
+    /** Datos del cliente para su detalle en el panel. NO_ENCONTRADO si no existe. */
+    ClienteAdminDTO obtenerClienteAdmin(Long clienteId);
+
+    /** Direcciones de entrega vigentes del cliente; la predeterminada viene marcada. */
+    List<DireccionClienteDTO> obtenerDirecciones(Long clienteId);
+
+    /** Cambia el tipo de cliente; define el precio de referencia que ve en el catálogo. */
+    ClienteAdminDTO cambiarTipoCliente(Long clienteId, String tipo);
+
+    /**
+     * Desactiva (no puede iniciar sesión ni comprar) o reactiva la cuenta. También bloquea o desbloquea
+     * su acceso en el proveedor de autenticación. Sus datos y pedidos se conservan.
+     */
+    ClienteAdminDTO cambiarEstadoCliente(Long clienteId, boolean activo);
 }

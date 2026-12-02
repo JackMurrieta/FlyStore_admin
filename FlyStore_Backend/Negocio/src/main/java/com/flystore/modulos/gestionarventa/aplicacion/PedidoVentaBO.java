@@ -3,6 +3,7 @@ package com.flystore.modulos.gestionarventa.aplicacion;
 import com.flystore.contratos.administrarpedidos.BuscarPedidosPeticionDTO;
 import com.flystore.contratos.administrarpedidos.DetallePedidoAdminDTO;
 import com.flystore.contratos.administrarpedidos.PaginaPedidosDTO;
+import com.flystore.contratos.administrarpedidos.PedidoResumenDTO;
 import com.flystore.contratos.administrarpedidos.ResultadoAccionDTO;
 import com.flystore.contratos.gestionarventa.*;
 import com.flystore.dominio.excepcion.NegocioException;
@@ -405,6 +406,13 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         List<Long> clienteIds = criterios.texto() == null || PARECE_FOLIO.matcher(criterios.texto()).matches() ? null
                 : clienteBO.buscarIdsPorNombreOTelefono(criterios.texto());
         return adminMapper.toPaginaDTO(pedidoVentaDAO.buscarPorCriterios(criterios, clienteIds), this::calcularFechaLimite);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PedidoResumenDTO> listarPedidosDeCliente(Long clienteId) {
+        return pedidoVentaDAO.listarRegistradosPorCliente(clienteId).stream()
+                .map(p -> adminMapper.toResumenDTO(p, calcularFechaLimite(p))).toList();
     }
 
     @Override

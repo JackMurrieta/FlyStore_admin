@@ -326,6 +326,16 @@ public class ProductoDAO implements IProductoDAO {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Set<Long> filtrarVisiblesEnTienda(java.util.Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) return java.util.Set.of();
+        var visibles = new java.util.HashSet<Long>();
+        for (Object id : entityManager.createNativeQuery(ConsultaTiendaSql.visiblesEntre()).setParameter("ids", ids).getResultList())
+            visibles.add(numero(id));
+        return visibles;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public OpcionesFiltroCatalogo obtenerOpcionesFiltro(FiltroCatalogo alcance) {
         var consulta = new ConsultaTiendaSql(alcance);
         var marcas = filas(consulta, consulta.conteoMarcas()).stream()

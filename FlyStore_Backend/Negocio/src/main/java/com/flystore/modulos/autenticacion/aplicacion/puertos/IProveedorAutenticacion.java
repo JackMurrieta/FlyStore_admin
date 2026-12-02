@@ -2,8 +2,11 @@ package com.flystore.modulos.autenticacion.aplicacion.puertos;
 
 import com.flystore.modulos.autenticacion.aplicacion.modelo.SesionAutenticada;
 import com.flystore.modulos.autenticacion.aplicacion.modelo.IdentidadAutenticada;
+import com.flystore.modulos.autenticacion.aplicacion.modelo.EstadoAcceso;
 
+import java.util.Collection;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Interfaz para gateway de Supabase Auth
@@ -79,4 +82,21 @@ public interface IProveedorAutenticacion {
 
     /** Canjea el código de autorización (PKCE) por una sesión. */
     SesionAutenticada canjearCodigo(String codigo, String codeVerifier);
+
+    // ===== Administración de cuentas (usa la clave secreta del backend) =====
+
+    /**
+     * Crea la cuenta y envía por correo la invitación para que la persona cree su contraseña.
+     * @return id de la cuenta nueva (auth_id).
+     */
+    UUID invitarUsuario(String correo, Map<String, Object> metadata);
+
+    /** Bloquea (true) o desbloquea (false) el inicio de sesión de la cuenta. */
+    void bloquearAcceso(UUID authId, boolean bloquear);
+
+    /** Borra la cuenta (compensación de una invitación que no se pudo guardar en la base). */
+    void eliminarUsuario(UUID authId);
+
+    /** Último acceso y confirmación de cada cuenta. Las que no se pudieron consultar no vienen en el mapa. */
+    Map<UUID, EstadoAcceso> consultarAccesos(Collection<UUID> authIds);
 }

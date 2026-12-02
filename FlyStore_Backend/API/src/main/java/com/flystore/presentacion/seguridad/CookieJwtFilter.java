@@ -80,6 +80,6 @@ public class CookieJwtFilter extends OncePerRequestFilter {
         // token vencido no debe impedir renovar la sesión con el refresh token.
         // El catálogo de la tienda es público: un access token vencido no debe responder 401.
         // Ahí la sesión es opcional y la lee SesionOpcional (precio por tipo de cliente).
-        return path.startsWith("/api/auth/") || CatalogoPublico.esPublica(request);
+        return path.startsWith("/api/auth/") || CatalogoPublico.esPublica(request) || ContenidoPublico.esPublica(request);
     }
 }

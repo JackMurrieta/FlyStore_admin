@@ -354,7 +354,7 @@ class ConsultarCatalogoBOTest {
             }
             return Optional.empty();
         });
-        return new CatalogoBO(categorias, () -> List.of(), () -> List.of(), id -> List.of(), () -> List.of(), productoDAO, clientes,
+        return new CatalogoBO(categorias, () -> List.of(), puerto(IMarcaDAO.class, (m, a) -> List.of()), id -> List.of(), () -> List.of(), productoDAO, clientes,
                 new CatalogoMapper(), new CatalogoBOMapper(), new FiltroValidador(), new EvaluadorStock());
     }
 

@@ -3,6 +3,7 @@ package com.flystore.modulos.gestionarventa.aplicacion;
 import com.flystore.contratos.administrarpedidos.BuscarPedidosPeticionDTO;
 import com.flystore.contratos.administrarpedidos.DetallePedidoAdminDTO;
 import com.flystore.contratos.administrarpedidos.PaginaPedidosDTO;
+import com.flystore.contratos.administrarpedidos.PedidoResumenDTO;
 import com.flystore.contratos.administrarpedidos.ResultadoAccionDTO;
 import com.flystore.contratos.gestionarventa.*;
 import com.flystore.modulos.gestionarventa.aplicacion.modelo.ArchivoComprobante;
@@ -85,6 +86,9 @@ public interface IPedidoVentaBO {
 
     /** Página de pedidos registrados que cumplen los filtros, del más reciente al más antiguo. */
     PaginaPedidosDTO buscarPedidos(BuscarPedidosPeticionDTO peticion);
+
+    /** Pedidos registrados de un cliente, del más reciente al más antiguo (panel «Clientes»). */
+    List<PedidoResumenDTO> listarPedidosDeCliente(Long clienteId);
 
     /** Pedido con cliente, líneas, comprobante, envío e historial. */
     DetallePedidoAdminDTO obtenerDetallePedido(String folio);

@@ -10,7 +10,7 @@ BEGIN
     IF EXISTS (
         SELECT 1 FROM information_schema.tables
         WHERE table_schema = 'public'
-          AND table_name = ANY (ARRAY['admin', 'categoria', 'cliente', 'codigo_descuento', 'color', 'dato_bancario', 'datos_entrega', 'detalle_pedido', 'detalle_pedido_codigo_descuento', 'detalle_pedido_variante_producto', 'empleado', 'imagen_producto', 'marca', 'pago', 'pago_efectivo', 'pago_transferencia', 'pedido_venta', 'precio_producto', 'producto', 'producto_codigo_descuento', 'subcategoria', 'talla', 'tipo_talla', 'usuario', 'variante_producto', 'historial_pedido'])
+          AND table_name = ANY (ARRAY['admin', 'categoria', 'cliente', 'codigo_descuento', 'color', 'dato_bancario', 'datos_entrega', 'detalle_pedido', 'detalle_pedido_codigo_descuento', 'detalle_pedido_variante_producto', 'empleado', 'imagen_producto', 'marca', 'pago', 'pago_efectivo', 'pago_transferencia', 'pedido_venta', 'precio_producto', 'producto', 'producto_codigo_descuento', 'subcategoria', 'talla', 'tipo_talla', 'usuario', 'variante_producto', 'historial_pedido', 'banner_sitio', 'contenido_sitio', 'seccion_inicio', 'seccion_inicio_producto'])
     ) THEN
         RAISE EXCEPTION 'Ya existen tablas de FlyStore. No se modificó el esquema; este script es solo para una BD nueva.';
     END IF;
@@ -53,6 +53,20 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
         primary key (id)
     );
 
+    create table banner_sitio (
+        activo boolean not null,
+        orden integer not null,
+        fecha_actualizacion timestamp(6) with time zone,
+        id bigserial not null,
+        enlace varchar(500),
+        imagen_url varchar(500),
+        subtitulo varchar(500),
+        texto_boton varchar(255),
+        titulo varchar(255),
+        ubicacion varchar(255) not null,
+        primary key (id)
+    );
+
     create table categoria (
         id bigserial not null,
         logo_url varchar(255),
@@ -85,6 +99,13 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
         hex varchar(255),
         nombre_color varchar(255),
         primary key (id)
+    );
+
+    create table contenido_sitio (
+        fecha_actualizacion timestamp(6) with time zone,
+        clave varchar(255) not null,
+        valor TEXT,
+        primary key (clave)
     );
 
     create table dato_bancario (
@@ -234,6 +255,23 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
         codigo_descuento_id bigint not null,
         producto_id bigint not null,
         primary key (codigo_descuento_id, producto_id)
+    );
+
+    create table seccion_inicio (
+        activo boolean not null,
+        orden integer not null,
+        fecha_actualizacion timestamp(6) with time zone,
+        id bigserial not null,
+        subtitulo varchar(500),
+        titulo varchar(255) not null,
+        primary key (id)
+    );
+
+    create table seccion_inicio_producto (
+        orden integer not null,
+        producto_id bigint not null,
+        seccion_inicio_id bigint not null,
+        primary key (producto_id, seccion_inicio_id)
     );
 
     create table subcategoria (
@@ -402,6 +440,16 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
        foreign key (producto_id) 
        references producto;
 
+    alter table if exists seccion_inicio_producto 
+       add constraint FK9txnwx71aqt1syiqco7dyg2s6 
+       foreign key (producto_id) 
+       references producto;
+
+    alter table if exists seccion_inicio_producto 
+       add constraint FKikufs4lbbk40c2lgsfoivil36 
+       foreign key (seccion_inicio_id) 
+       references seccion_inicio;
+
     alter table if exists subcategoria 
        add constraint FKmh7cb7m4a5vvvhg5js699qnxk 
        foreign key (categoria_id) 
@@ -509,13 +557,20 @@ $restricciones$;
 -- Mismo índice que 005_administrar_pedidos.sql.
 CREATE INDEX IF NOT EXISTS idx_historial_pedido_pedido_venta ON historial_pedido (pedido_venta_id, fecha_hora DESC);
 
+-- Contenido del sitio (carrusel, banners, textos y filas de productos del inicio).
+-- Mismos índices que 006_contenido_sitio.sql.
+CREATE INDEX IF NOT EXISTS idx_banner_sitio_ubicacion ON banner_sitio (ubicacion, orden);
+CREATE INDEX IF NOT EXISTS idx_seccion_inicio_producto_seccion ON seccion_inicio_producto (seccion_inicio_id, orden);
+
 -- Las consultas de la aplicación pasan por el backend, que valida sesión y roles.
 -- RLS sin políticas evita exponer estas tablas mediante las claves públicas de Supabase.
 ALTER TABLE public.admin ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.banner_sitio ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categoria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cliente ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.codigo_descuento ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.color ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.contenido_sitio ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dato_bancario ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.datos_entrega ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.detalle_pedido ENABLE ROW LEVEL SECURITY;
@@ -532,6 +587,8 @@ ALTER TABLE public.pedido_venta ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.precio_producto ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.producto ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.producto_codigo_descuento ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seccion_inicio ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.seccion_inicio_producto ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subcategoria ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.talla ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.tipo_talla ENABLE ROW LEVEL SECURITY;

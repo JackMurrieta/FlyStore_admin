@@ -2,15 +2,18 @@ package com.flystore.modulos.autenticacion.infraestructura.supabase;
 
 import com.flystore.modulos.autenticacion.aplicacion.modelo.SesionAutenticada;
 import com.flystore.modulos.autenticacion.aplicacion.modelo.IdentidadAutenticada;
+import com.flystore.modulos.autenticacion.aplicacion.modelo.EstadoAcceso;
 
 import com.flystore.modulos.autenticacion.aplicacion.puertos.IProveedorAutenticacion;
 
 import com.flystore.modulos.autenticacion.infraestructura.supabase.dto.SupabaseSession;
 import com.flystore.modulos.autenticacion.infraestructura.supabase.dto.SupabaseUser;
+import com.flystore.modulos.autenticacion.infraestructura.supabase.dto.SupabaseUsuarioAdmin;
 import com.flystore.dominio.excepcion.NegocioException;
 import com.flystore.dominio.excepcion.TipoError;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -20,9 +23,14 @@ import org.springframework.web.client.ResourceAccessException;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Implementación del gateway de Supabase Auth usando RestClient SOLID: SRP -
@@ -34,13 +42,18 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
 
     private static final Logger logger = LoggerFactory.getLogger(SupabaseAuthGateway.class);
 
+    /** Un bloqueo de acceso de ~100 años: Supabase no tiene «para siempre». */
+    private static final String BLOQUEO_INDEFINIDO = "876000h";
+
     private final RestClient restClient;
     private final String supabaseUrl;
+    private final String claveSecreta;
 
     public SupabaseAuthGateway(RestClient supabaseRestClient,
             com.flystore.infraestructura.config.SupabaseProperties supabaseProperties) {
         this.restClient = supabaseRestClient;
         this.supabaseUrl = supabaseProperties.getUrl();
+        this.claveSecreta = supabaseProperties.getSecretKey();
     }
 
     @Override
@@ -255,6 +268,80 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
         ejecutar(operacion, () -> { llamada.run(); return null; });
     }
 
+    // ===== Administración de cuentas (API admin de Supabase Auth, con la clave secreta) =====
+
+    @Override
+    public UUID invitarUsuario(String correo, Map<String, Object> metadata) {
+        var cuenta = ejecutar("invitar usuario", () -> restClient.post()
+                .uri("/auth/v1/invite")
+                .headers(this::credencialesAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("email", correo, "data", metadata == null ? Map.of() : metadata))
+                .retrieve()
+                .body(SupabaseUsuarioAdmin.class));
+        if (cuenta == null || cuenta.id() == null)
+            throw new NegocioException(TipoError.SUPABASE_NO_DISPONIBLE, "El servicio de autenticación no devolvió la cuenta invitada");
+        return UUID.fromString(cuenta.id());
+    }
+
+    @Override
+    public void bloquearAcceso(UUID authId, boolean bloquear) {
+        ejecutar(bloquear ? "bloquear acceso" : "desbloquear acceso", () -> restClient.put()
+                .uri("/auth/v1/admin/users/{id}", authId)
+                .headers(this::credencialesAdmin)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("ban_duration", bloquear ? BLOQUEO_INDEFINIDO : "none"))
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    @Override
+    public void eliminarUsuario(UUID authId) {
+        ejecutar("eliminar usuario", () -> restClient.delete()
+                .uri("/auth/v1/admin/users/{id}", authId)
+                .headers(this::credencialesAdmin)
+                .retrieve()
+                .toBodilessEntity());
+    }
+
+    @Override
+    public Map<UUID, EstadoAcceso> consultarAccesos(Collection<UUID> authIds) {
+        var accesos = new HashMap<UUID, EstadoAcceso>();
+        if (authIds == null) return accesos;
+        for (var id : authIds) {
+            try {
+                var cuenta = restClient.get()
+                        .uri("/auth/v1/admin/users/{id}", id)
+                        .headers(this::credencialesAdmin)
+                        .retrieve()
+                        .body(SupabaseUsuarioAdmin.class);
+                if (cuenta != null) accesos.put(id, new EstadoAcceso(fecha(cuenta.ultimoAcceso()),
+                        cuenta.correoConfirmado() != null || cuenta.confirmado() != null));
+            } catch (RuntimeException e) {
+                // El panel sigue funcionando aunque no se pueda saber el último acceso.
+                logger.warn("No se pudo consultar el acceso de {}: {}", id, e.getMessage());
+            }
+        }
+        return accesos;
+    }
+
+    /** Las claves sb_secret no son JWT (basta el apikey); la service_role sí requiere Bearer. */
+    private void credencialesAdmin(HttpHeaders headers) {
+        if (claveSecreta == null || claveSecreta.isBlank() || claveSecreta.startsWith("sb_publishable_"))
+            throw new NegocioException(TipoError.SERVICIO_NO_DISPONIBLE, "Configura la clave secreta de Supabase en el backend");
+        headers.set("apikey", claveSecreta);
+        if (!claveSecreta.startsWith("sb_secret_")) headers.setBearerAuth(claveSecreta);
+    }
+
+    private static OffsetDateTime fecha(String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        try {
+            return OffsetDateTime.parse(valor);
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
     private <T> T ejecutar(String operacion, java.util.function.Supplier<T> llamada) {
         try {
             return llamada.get();
@@ -335,6 +422,9 @@ public class SupabaseAuthGateway implements IProveedorAutenticacion {
         if (body.contains("flow_state_not_found") || body.contains("flow_state_expired") || body.contains("bad_code_verifier")
                 || body.contains("bad_oauth_callback") || body.contains("bad_oauth_state")) {
             return new NegocioException(TipoError.TOKEN_INVALIDO, "No pudimos completar el inicio de sesión. Inténtalo de nuevo.");
+        }
+        if (body.contains("user_banned")) {
+            return new NegocioException(TipoError.ACCESO_DENEGADO, "Tu cuenta está desactivada. Escríbenos si crees que es un error.");
         }
         if (body.contains("reauthentication_needed") || body.contains("reauthentication_not_valid")) {
             return new NegocioException(TipoError.ACCESO_DENEGADO, "Por seguridad, cierra sesión, vuelve a entrar y repite el cambio.");

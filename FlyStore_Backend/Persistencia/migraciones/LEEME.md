@@ -9,6 +9,8 @@ El script inicial ya incorpora el cambio de `001_catalogo.sql`. Para una instala
 
 Si las tablas ya existen pero el catálogo está vacío, aplicar `001_catalogo.sql` y después `002_datos_prueba_catalogo.sql`. Este último carga las mismas categorías, tallas, colores y tres productos de demostración sin crear tablas. Se detiene si las tablas de catálogo ya contienen datos, evitando duplicados. No usarlo después del inicial `000`, que ya incluye esos datos.
 
+`006_contenido_sitio.sql` crea (si faltan) las tablas del contenido del sitio —carrusel, tarjetas promocionales, textos y filas de productos del inicio— y carga el contenido inicial solo si están vacías. En una base nueva ejecutarlo después de `000` para tener el carrusel y los textos de arranque; en una base existente basta con ejecutarlo una vez. Se puede repetir sin duplicar datos.
+
 El inicial se detiene si detecta una tabla existente de FlyStore. No contiene borrado ni reemplazo de tablas o datos. Si falla, revisar el error antes de intentar otra cosa; no eliminar tablas para forzar su ejecución.
 
 Las tablas tienen RLS habilitado sin políticas de acceso público. El backend actual se conecta por JDBC con el usuario de conexión del proyecto y aplica la autorización en Spring Security. Los datos no se consultan directamente desde el navegador con las claves públicas de Supabase.

@@ -42,7 +42,23 @@ class ComposicionProyectosTest {
                 Map.entry("com.flystore.modulos.gestionarventa.aplicacion.HistorialPedidoBO", "Negocio"),
                 Map.entry("com.flystore.modulos.gestionarventa.aplicacion.mappers.PedidoAdminMapper", "Negocio"),
                 Map.entry("com.flystore.persistencia.dao.HistorialPedidoDAO", "Persistencia"),
-                Map.entry("com.flystore.modulos.gestionarventa.infraestructura.whatsapp.NotificadorWhatsApp", "Infraestructura"));
+                Map.entry("com.flystore.modulos.gestionarventa.infraestructura.whatsapp.NotificadorWhatsApp", "Infraestructura"),
+                // Administrar clientes, empleados, marcas, códigos de descuento y contenido del sitio
+                Map.entry("com.flystore.modulos.autenticacion.presentacion.AdministrarClientesController", "API"),
+                Map.entry("com.flystore.modulos.autenticacion.presentacion.AdministrarEmpleadosController", "API"),
+                Map.entry("com.flystore.modulos.autenticacion.aplicacion.EmpleadoBO", "Negocio"),
+                Map.entry("com.flystore.modulos.catalogo.presentacion.MarcaController", "API"),
+                Map.entry("com.flystore.modulos.catalogo.aplicacion.MarcaBO", "Negocio"),
+                Map.entry("com.flystore.modulos.catalogo.aplicacion.ImagenesPublicas", "Negocio"),
+                Map.entry("com.flystore.modulos.gestionarventa.presentacion.CodigoDescuentoController", "API"),
+                Map.entry("com.flystore.modulos.contenido.presentacion.ContenidoController", "API"),
+                Map.entry("com.flystore.modulos.contenido.presentacion.AdministrarContenidoController", "API"),
+                Map.entry("com.flystore.modulos.contenido.aplicacion.BannerSitioBO", "Negocio"),
+                Map.entry("com.flystore.modulos.contenido.aplicacion.ContenidoSitioBO", "Negocio"),
+                Map.entry("com.flystore.modulos.contenido.aplicacion.SeccionInicioBO", "Negocio"),
+                Map.entry("com.flystore.persistencia.dao.BannerSitioDAO", "Persistencia"),
+                Map.entry("com.flystore.persistencia.dao.ContenidoSitioDAO", "Persistencia"),
+                Map.entry("com.flystore.persistencia.dao.SeccionInicioDAO", "Persistencia"));
         for (var entrada : esperados.entrySet()) {
             assertTrue(componentes.contains(entrada.getKey()), entrada.getKey());
             var origen = Class.forName(entrada.getKey()).getProtectionDomain().getCodeSource()

@@ -53,6 +53,9 @@ public interface IProductoDAO {
      */
     List<Producto> obtenerParaTienda(List<Long> ids, boolean conVariantes);
 
+    /** De estos ids, los productos que hoy se muestran en la tienda (sin orden). */
+    java.util.Set<Long> filtrarVisiblesEnTienda(java.util.Collection<Long> ids);
+
     /** Producto visible en la tienda con todo lo que muestra su ficha; vacío si no se muestra. */
     Optional<Producto> obtenerVisibleEnTienda(Long idProducto);
 

@@ -33,6 +33,15 @@ class ConsultaTiendaSqlTest {
         assertEquals("BASE", sql.parametros().get("tipoPrecio"));
     }
 
+    @Test void unaMarcaDesactivadaOcultaSusProductosDeLaTienda() {
+        var ids = new ConsultaTiendaSql(FiltroCatalogo.deLinea(2L, TipoPrecio.BASE)).idsOrdenados();
+        assertTrue(ids.contains("not exists (select 1 from marca mv0 where mv0.id = p.marca_id and mv0.activo = false)"),
+                "marca sin activo (null) cuenta como visible");
+        var entre = ConsultaTiendaSql.visiblesEntre();
+        assertTrue(entre.startsWith("select p.id from producto p where p.id in (:ids) and "));
+        assertTrue(entre.contains("mv0.activo = false") && entre.contains("v0.stock > 0"), "mismas reglas que el catálogo");
+    }
+
     @Test void textoVaComoParametroYTodasLasPalabrasDebenEstar() {
         var sql = new ConsultaTiendaSql(filtro(List.of("9forty", "negro'; drop table producto; --"), Set.of(), Set.of(), Set.of(),
                 Set.of(), null, null, OrdenCatalogo.RECIENTES));

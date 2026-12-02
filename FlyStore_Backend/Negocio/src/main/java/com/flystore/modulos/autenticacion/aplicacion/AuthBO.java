@@ -385,6 +385,7 @@ public class AuthBO implements IAuthBO {
         String mensaje;
         switch (tipo) {
             case "recovery" -> mensaje = "Escribe tu nueva contraseña.";
+            case "invite" -> mensaje = "Crea tu contraseña para entrar a FlyStore.";
             case "email_change" -> {
                 sincronizarCorreo(usuario, identidad.email());
                 mensaje = "Listo, tu correo ahora es " + identidad.email() + ".";
@@ -465,6 +466,9 @@ public class AuthBO implements IAuthBO {
                 UUID.fromString(sesion.user().id()), sesion.user().email(), usuario, sesion.refreshToken());
     }
     private AuthResponse respuesta(String token, Long expires, String tokenType, UUID id, String email, Usuario usuario, String refresh) {
+        // Cuenta desactivada desde el panel: Supabase ya la bloquea, esto cubre el token que aún no vence.
+        if (Boolean.FALSE.equals(usuario.getActivo()))
+            throw new NegocioException(TipoError.ACCESO_DENEGADO, "Tu cuenta está desactivada. Escríbenos si crees que es un error.");
         String tipo = usuario instanceof Cliente ? "cliente" : usuario instanceof Empleado ? "empleado" : usuario instanceof Admin ? "admin" : "desconocido";
         return new AuthResponse(token, expires, tokenType, id, email, usuario.getNombre(), usuario.getApellidos(), tipo, refresh);
     }

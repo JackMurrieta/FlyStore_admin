@@ -1,9 +1,13 @@
 package com.flystore.persistencia.dao.interfaces;
 
+import com.flystore.persistencia.consultas.PaginaClientes;
 import com.flystore.persistencia.entidades.Cliente;
 import com.flystore.persistencia.entidades.DatosEntrega;
+import com.flystore.persistencia.entidades.TipoCliente;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -49,4 +53,18 @@ public interface IClienteDAO {
 
     /** Persiste unos datos de entrega nuevos del cliente. */
     void guardarDatosEntrega(DatosEntrega datosEntrega);
+
+    // ===== Administrar clientes (panel del personal) =====
+
+    /**
+     * Página de clientes cuyo nombre, correo o teléfono contiene el texto, del tipo y estado pedidos
+     * (null = todos), del registro más reciente al más antiguo.
+     */
+    PaginaClientes buscarPagina(String texto, TipoCliente tipo, Boolean activo, int desde, int cantidad);
+
+    /** Pedidos registrados de cada cliente (el carrito PENDIENTE no cuenta). */
+    Map<Long, Long> contarPedidosRegistrados(Collection<Long> clienteIds);
+
+    /** Direcciones de entrega vigentes del cliente, de la más reciente a la más antigua. */
+    List<DatosEntrega> obtenerDatosEntregaActivos(Long clienteId);
 }

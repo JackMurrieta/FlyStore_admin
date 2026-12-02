@@ -117,6 +117,15 @@ public class CatalogoBO implements ICatalogoBO {
         return catalogoBOMapper.aProductoDetalleRespuestaDTO(producto, niveles, referencia, evaluadorStock::existencia);
     }
 
+    @Override
+    public List<ProductoTarjetaDTO> obtenerTarjetas(List<Long> ids, UUID authId) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        var visibles = productoDAO.filtrarVisiblesEnTienda(ids);
+        var ordenados = ids.stream().distinct().filter(visibles::contains).toList();
+        if (ordenados.isEmpty()) return List.of();
+        return tarjetas(new PaginaProductos(ordenados, ordenados.size()), tipoPrecioDelCliente(authId), List.of());
+    }
+
     // ===== Reglas del catálogo de la tienda =====
 
     /**

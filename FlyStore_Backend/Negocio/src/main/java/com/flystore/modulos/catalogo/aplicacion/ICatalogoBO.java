@@ -31,4 +31,10 @@ public interface ICatalogoBO {
 
     /** Ficha de un producto visible con sus variantes (el id de variante es el que usa «Agregar al carrito»). */
     ProductoDetalleRespuestaDTO obtenerProducto(String idProducto, UUID authId);
+
+    /**
+     * Tarjetas de los productos indicados que hoy se ven en la tienda, en el mismo orden; los ocultos se
+     * omiten. Lo usan las filas de productos del inicio.
+     */
+    List<ProductoTarjetaDTO> obtenerTarjetas(List<Long> ids, UUID authId);
 }

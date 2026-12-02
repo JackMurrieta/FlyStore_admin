@@ -3,12 +3,15 @@ package com.flystore.presentacion.seguridad;
 import com.flystore.persistencia.dao.interfaces.IClienteDAO;
 import com.flystore.persistencia.dao.interfaces.IEmpleadoDAO;
 import com.flystore.persistencia.dao.interfaces.IAdminDAO;
+import com.flystore.persistencia.entidades.Usuario;
 import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -35,11 +38,22 @@ public class SupabaseJwtConverter implements Converter<Jwt, AbstractAuthenticati
     public SupabaseJwtConverter(IClienteDAO clienteDAO, IEmpleadoDAO empleadoDAO, IAdminDAO adminDAO) {
         this.clienteDAO=clienteDAO; this.empleadoDAO=empleadoDAO; this.adminDAO=adminDAO;
     }
+    /**
+     * Una cuenta desactivada desde el panel («Clientes» o «Empleados») pierde el acceso de inmediato:
+     * su token aún vigente responde 401. Supabase ya no le deja iniciar sesión ni renovarla.
+     */
     private List<String> obtenerRoles(UUID id) {
-        if (clienteDAO.findByAuthId(id).isPresent()) return List.of("CLIENTE");
-        if (empleadoDAO.findByAuthId(id).isPresent()) return List.of("EMPLEADO");
+        var cliente = clienteDAO.findByAuthId(id);
+        if (cliente.isPresent()) return rolesSiActiva(cliente.get(), "CLIENTE");
+        var empleado = empleadoDAO.findByAuthId(id);
+        if (empleado.isPresent()) return rolesSiActiva(empleado.get(), "EMPLEADO");
         if (adminDAO.findByAuthId(id).isPresent()) return List.of("ADMIN", "EMPLEADO");
         return List.of("AUTHENTICATED");
+    }
+
+    private static List<String> rolesSiActiva(Usuario usuario, String rol) {
+        if (Boolean.FALSE.equals(usuario.getActivo())) throw new DisabledException("Cuenta desactivada");
+        return List.of(rol);
     }
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -55,6 +69,9 @@ public class SupabaseJwtConverter implements Converter<Jwt, AbstractAuthenticati
 
             return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
 
+        } catch (AuthenticationException e) {
+            logger.info("Token de una cuenta desactivada: {}", jwt.getSubject());
+            throw e;
         } catch (Exception e) {
             logger.warn("Error al convertir JWT: {}", e.getMessage());
             // Retornar autenticado sin roles

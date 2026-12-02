@@ -1,8 +1,11 @@
 package com.flystore.modulos.gestionarventa.aplicacion;
 
+import com.flystore.contratos.administrardescuentos.CodigoDescuentoAdminDTO;
+import com.flystore.contratos.administrardescuentos.GuardarCodigoDescuentoPeticionDTO;
 import com.flystore.persistencia.entidades.CodigoDescuento;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -28,4 +31,18 @@ public interface ICodigoDescuentoBO {
 
     /** Devuelve el uso de cada código cuando un pedido registrado vence sin pago. */
     void liberarUso(Collection<CodigoDescuento> codigos);
+
+    // ===== Administrar códigos de descuento (panel del personal) =====
+
+    /** Todos los códigos, del más reciente al más antiguo, con su vigencia, usos y productos. */
+    List<CodigoDescuentoAdminDTO> listarCodigos();
+
+    /** Alta: texto único, monto por pieza, vigencia opcional, límite de usos opcional y al menos un producto. */
+    CodigoDescuentoAdminDTO crearCodigo(GuardarCodigoDescuentoPeticionDTO peticion);
+
+    /** Cambia el código; los pedidos ya registrados conservan el descuento con que se registraron. */
+    CodigoDescuentoAdminDTO editarCodigo(Long idCodigo, GuardarCodigoDescuentoPeticionDTO peticion);
+
+    /** Desactiva (ya no se puede canjear) o reactiva el código. Los códigos no se borran: hay pedidos que los usaron. */
+    CodigoDescuentoAdminDTO cambiarEstadoCodigo(Long idCodigo, boolean activo);
 }
