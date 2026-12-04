@@ -40,6 +40,14 @@ public class DatoBancario {
         return admin;
     }
 
+    public void setAdmin(Admin admin) {
+        this.admin = admin;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
     public String getNombreBanco() {
         return nombreBanco;
     }

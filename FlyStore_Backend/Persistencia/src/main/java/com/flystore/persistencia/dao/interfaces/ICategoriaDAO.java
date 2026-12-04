@@ -8,4 +8,6 @@ public interface ICategoriaDAO {
 
     /** Línea por su nombre sin distinguir mayúsculas ni espacios exteriores (CU-01: caps, essence…). */
     Optional<Categoria> obtenerPorNombre(String nombre);
+
+    Optional<Categoria> obtenerPorId(Long id);
 }

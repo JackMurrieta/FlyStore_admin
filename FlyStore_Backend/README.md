@@ -75,8 +75,10 @@ Rutas del panel (`/admin` en el frontend). Todas exigen sesión de personal; Emp
 | Clientes | `GET /api/admin/clientes`, `GET /api/admin/clientes/{id}`, `PATCH .../{id}/tipo`, `PATCH .../{id}/estado` | ADMIN y EMPLEADO |
 | Empleados | `GET /api/admin/empleados`, `POST /api/admin/empleados` (invitación), `PATCH .../{id}/estado` | ADMIN |
 | Marcas | `GET/POST /api/admin/marcas`, `PUT/DELETE /api/admin/marcas/{id}` (multipart «marca» + «logo») | ADMIN y EMPLEADO |
+| Subcategorías | `GET/POST /api/admin/subcategorias`, `PUT/DELETE /api/admin/subcategorias/{id}`; con productos no se borra ni cambia de línea | ADMIN y EMPLEADO |
 | Códigos de descuento | `GET/POST /api/admin/codigos-descuento`, `PUT .../{id}`, `PATCH .../{id}/estado` | ADMIN y EMPLEADO |
 | Contenido del sitio | `/api/admin/contenido/banners`, `/secciones`, `/textos` (y `/orden` para reordenar) | ADMIN y EMPLEADO |
+| Configuración · cuentas bancarias | `GET/POST /api/admin/configuracion/cuentas-bancarias`, `PUT/DELETE .../{id}`; CLABE con dígito verificador, una sola activa (la del checkout) | ADMIN |
 
 La tienda lee el contenido sin sesión en `GET /api/contenido/inicio` (carrusel, tarjetas promocionales, filas de productos y textos) y `GET /api/contenido/sitio` (textos del pie). Requiere `Persistencia/migraciones/006_contenido_sitio.sql`.
 

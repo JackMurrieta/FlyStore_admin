@@ -22,4 +22,8 @@ public class CategoriaDAO implements ICategoriaDAO {
                 .setParameter("nombre", nombre.trim().toLowerCase(Locale.ROOT))
                 .setMaxResults(1).getResultList().stream().findFirst();
     }
+
+    @Override public Optional<Categoria> obtenerPorId(Long id) {
+        return id == null ? Optional.empty() : Optional.ofNullable(entityManager.find(Categoria.class, id));
+    }
 }

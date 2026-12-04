@@ -58,7 +58,12 @@ class ComposicionProyectosTest {
                 Map.entry("com.flystore.modulos.contenido.aplicacion.SeccionInicioBO", "Negocio"),
                 Map.entry("com.flystore.persistencia.dao.BannerSitioDAO", "Persistencia"),
                 Map.entry("com.flystore.persistencia.dao.ContenidoSitioDAO", "Persistencia"),
-                Map.entry("com.flystore.persistencia.dao.SeccionInicioDAO", "Persistencia"));
+                Map.entry("com.flystore.persistencia.dao.SeccionInicioDAO", "Persistencia"),
+                // Administrar subcategorías y configuración (cuentas bancarias)
+                Map.entry("com.flystore.modulos.catalogo.presentacion.SubcategoriaController", "API"),
+                Map.entry("com.flystore.modulos.catalogo.aplicacion.SubcategoriaBO", "Negocio"),
+                Map.entry("com.flystore.modulos.gestionarventa.presentacion.CuentasBancariasController", "API"),
+                Map.entry("com.flystore.modulos.gestionarventa.aplicacion.DatoBancarioBO", "Negocio"));
         for (var entrada : esperados.entrySet()) {
             assertTrue(componentes.contains(entrada.getKey()), entrada.getKey());
             var origen = Class.forName(entrada.getKey()).getProtectionDomain().getCodeSource()
