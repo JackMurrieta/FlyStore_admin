@@ -38,7 +38,7 @@ class ProductoBOTest {
         return datos(List.of(new VarianteDTO("M", "Rojo", 5)),
                 List.of(new PrecioProductoDTO("BASE", new BigDecimal("100.00"), 1)));
     }
-    private ProductoBO bo(IProductoDAO dao, boolean ventas) { return new ProductoBO(dao, id -> ventas, new ProductoMapper(), null); }
+    private ProductoBO bo(IProductoDAO dao, boolean ventas) { return new ProductoBO(dao, puerto(IDetallePedidoDAO.class, (m, a) -> ventas), new ProductoMapper(), null); }
 
     @Test void altaConservaIdsLongYMapeaTodoElAgregado() {
         var guardado = new AtomicReference<Producto>();

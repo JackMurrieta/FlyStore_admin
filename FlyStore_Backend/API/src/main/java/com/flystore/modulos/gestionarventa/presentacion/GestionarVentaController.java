@@ -54,6 +54,20 @@ public class GestionarVentaController {
         return ResponseEntity.ok(pedidoVentaBO.actualizarCantidad(idCliente(sesion), peticion));
     }
 
+    /** Agregar un combo (precio fijo; sus piezas se muestran por separado en el carrito). */
+    @PostMapping("/pedido-en-curso/combos")
+    public ResponseEntity<PedidoVentaDTO> agregarComboAlCarrito(@Valid @RequestBody AgregarComboAlCarritoPeticionDTO peticion,
+            Authentication sesion) {
+        return ResponseEntity.ok(pedidoVentaBO.agregarComboAlCarrito(idCliente(sesion), peticion));
+    }
+
+    /** Cambiar cuántos combos hay (0 lo quita). */
+    @PatchMapping("/pedido-en-curso/combos/cantidad")
+    public ResponseEntity<PedidoVentaDTO> actualizarCantidadCombo(@Valid @RequestBody ActualizarCantidadComboPeticionDTO peticion,
+            Authentication sesion) {
+        return ResponseEntity.ok(pedidoVentaBO.actualizarCantidadCombo(idCliente(sesion), peticion));
+    }
+
     /** Alt2 · Código de descuento. */
     @PostMapping("/pedido-en-curso/codigo-descuento")
     public ResponseEntity<PedidoVentaDTO> aplicarCodigoDescuento(@Valid @RequestBody AplicarCodigoPeticionDTO peticion, Authentication sesion) {

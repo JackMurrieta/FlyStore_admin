@@ -63,7 +63,12 @@ class ComposicionProyectosTest {
                 Map.entry("com.flystore.modulos.catalogo.presentacion.SubcategoriaController", "API"),
                 Map.entry("com.flystore.modulos.catalogo.aplicacion.SubcategoriaBO", "Negocio"),
                 Map.entry("com.flystore.modulos.gestionarventa.presentacion.CuentasBancariasController", "API"),
-                Map.entry("com.flystore.modulos.gestionarventa.aplicacion.DatoBancarioBO", "Negocio"));
+                Map.entry("com.flystore.modulos.gestionarventa.aplicacion.DatoBancarioBO", "Negocio"),
+                // Combos (plantillas en detalle_pedido)
+                Map.entry("com.flystore.modulos.combos.presentacion.ComboController", "API"),
+                Map.entry("com.flystore.modulos.combos.presentacion.CombosTiendaController", "API"),
+                Map.entry("com.flystore.modulos.combos.aplicacion.ComboBO", "Negocio"),
+                Map.entry("com.flystore.persistencia.dao.DetallePedidoDAO", "Persistencia"));
         for (var entrada : esperados.entrySet()) {
             assertTrue(componentes.contains(entrada.getKey()), entrada.getKey());
             var origen = Class.forName(entrada.getKey()).getProtectionDomain().getCodeSource()

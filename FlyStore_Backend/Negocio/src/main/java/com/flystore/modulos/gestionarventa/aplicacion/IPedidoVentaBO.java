@@ -34,6 +34,12 @@ public interface IPedidoVentaBO {
     /** Alt1 · Cambia las piezas de una línea; con 0 la quita. Rechaza si supera el stock. */
     PedidoVentaDTO actualizarCantidad(Long clienteId, ActualizarCantidadPeticionDTO peticion);
 
+    /** Agrega combos (copia de la plantilla, a su precio fijo); crea el carrito si no existe. Rechaza si no alcanza el stock. */
+    PedidoVentaDTO agregarComboAlCarrito(Long clienteId, AgregarComboAlCarritoPeticionDTO peticion);
+
+    /** Cambia cuántos combos hay en el carrito; con 0 lo quita. Rechaza si no alcanza el stock. */
+    PedidoVentaDTO actualizarCantidadCombo(Long clienteId, ActualizarCantidadComboPeticionDTO peticion);
+
     /** Alt2 · Aplica un código de descuento a los productos del carrito ligados a él. */
     PedidoVentaDTO aplicarCodigoDescuento(Long clienteId, AplicarCodigoPeticionDTO peticion);
 

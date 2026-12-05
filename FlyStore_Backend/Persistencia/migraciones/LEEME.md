@@ -11,6 +11,8 @@ Si las tablas ya existen pero el catálogo está vacío, aplicar `001_catalogo.s
 
 `006_contenido_sitio.sql` crea (si faltan) las tablas del contenido del sitio —carrusel, tarjetas promocionales, textos y filas de productos del inicio— y carga el contenido inicial solo si están vacías. En una base nueva ejecutarlo después de `000` para tener el carrusel y los textos de arranque; en una base existente basta con ejecutarlo una vez. Se puede repetir sin duplicar datos.
 
+`007_combos.sql` habilita los combos: un combo es un `detalle_pedido` sin pedido (plantilla) con nombre, descripción, imagen, precio, activo y vigencia; sus piezas van en `detalle_pedido_variante_producto`. Las líneas del carrito creadas desde un combo guardan `combo_id`. Solo agrega columnas opcionales y hace opcional `pedido_venta_id`; se puede repetir. Una base nueva ya lo trae en `000`.
+
 El inicial se detiene si detecta una tabla existente de FlyStore. No contiene borrado ni reemplazo de tablas o datos. Si falla, revisar el error antes de intentar otra cosa; no eliminar tablas para forzar su ejecución.
 
 Las tablas tienen RLS habilitado sin políticas de acceso público. El backend actual se conecta por JDBC con el usuario de conexión del proyecto y aplica la autorización en Spring Security. Los datos no se consultan directamente desde el navegador con las claves públicas de Supabase.

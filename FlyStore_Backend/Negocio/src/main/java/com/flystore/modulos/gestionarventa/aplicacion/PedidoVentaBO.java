@@ -9,6 +9,7 @@ import com.flystore.contratos.gestionarventa.*;
 import com.flystore.dominio.excepcion.NegocioException;
 import com.flystore.dominio.excepcion.TipoError;
 import com.flystore.modulos.autenticacion.aplicacion.IClienteBO;
+import com.flystore.modulos.combos.aplicacion.IComboBO;
 import com.flystore.modulos.gestionarventa.aplicacion.mappers.PedidoAdminMapper;
 import com.flystore.modulos.gestionarventa.aplicacion.mappers.PedidoVentaMapper;
 import com.flystore.modulos.gestionarventa.aplicacion.modelo.ArchivoComprobante;
@@ -118,6 +119,7 @@ public class PedidoVentaBO implements IPedidoVentaBO {
     private final IProductoVentaBO productoVentaBO;
     private final IVarianteProductoBO varianteProductoBO;
     private final ICodigoDescuentoBO codigoDescuentoBO;
+    private final IComboBO comboBO;
     private final IClienteBO clienteBO;
     private final IHistorialPedidoBO historialPedidoBO;
     private final IAlmacenComprobantes almacenComprobantes;
@@ -131,11 +133,11 @@ public class PedidoVentaBO implements IPedidoVentaBO {
     @Autowired
     public PedidoVentaBO(IPedidoVentaDAO pedidoVentaDAO, IClienteDAO clienteDAO, IDetallePedidoBO detallePedidoBO,
                          IProductoVentaBO productoVentaBO, IVarianteProductoBO varianteProductoBO,
-                         ICodigoDescuentoBO codigoDescuentoBO, IClienteBO clienteBO, IHistorialPedidoBO historialPedidoBO,
+                         ICodigoDescuentoBO codigoDescuentoBO, IComboBO comboBO, IClienteBO clienteBO, IHistorialPedidoBO historialPedidoBO,
                          IAlmacenComprobantes almacenComprobantes, INotificadorCliente notificador,
                          PedidoVentaMapper mapper, PedidoAdminMapper adminMapper, Clock reloj,
                          @Value("${app.ventas.whatsapp:}") String telefonoWhatsapp, PlatformTransactionManager gestorTransacciones) {
-        this(pedidoVentaDAO, clienteDAO, detallePedidoBO, productoVentaBO, varianteProductoBO, codigoDescuentoBO, clienteBO,
+        this(pedidoVentaDAO, clienteDAO, detallePedidoBO, productoVentaBO, varianteProductoBO, codigoDescuentoBO, comboBO, clienteBO,
                 historialPedidoBO, almacenComprobantes, notificador, mapper, adminMapper, reloj, telefonoWhatsapp,
                 new TransactionTemplate(gestorTransacciones));
     }
@@ -143,7 +145,7 @@ public class PedidoVentaBO implements IPedidoVentaBO {
     /** Para pruebas: recibe directamente quién abre y cierra las transacciones de CU-04. */
     public PedidoVentaBO(IPedidoVentaDAO pedidoVentaDAO, IClienteDAO clienteDAO, IDetallePedidoBO detallePedidoBO,
                          IProductoVentaBO productoVentaBO, IVarianteProductoBO varianteProductoBO,
-                         ICodigoDescuentoBO codigoDescuentoBO, IClienteBO clienteBO, IHistorialPedidoBO historialPedidoBO,
+                         ICodigoDescuentoBO codigoDescuentoBO, IComboBO comboBO, IClienteBO clienteBO, IHistorialPedidoBO historialPedidoBO,
                          IAlmacenComprobantes almacenComprobantes, INotificadorCliente notificador,
                          PedidoVentaMapper mapper, PedidoAdminMapper adminMapper, Clock reloj,
                          String telefonoWhatsapp, TransactionOperations transacciones) {
@@ -153,6 +155,7 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         this.productoVentaBO = productoVentaBO;
         this.varianteProductoBO = varianteProductoBO;
         this.codigoDescuentoBO = codigoDescuentoBO;
+        this.comboBO = comboBO;
         this.clienteBO = clienteBO;
         this.historialPedidoBO = historialPedidoBO;
         this.almacenComprobantes = almacenComprobantes;
@@ -181,7 +184,7 @@ public class PedidoVentaBO implements IPedidoVentaBO {
     public PedidoVentaDTO agregarAlCarrito(Long clienteId, AgregarAlCarritoPeticionDTO peticion) {
         var variante = varianteProductoBO.obtenerVarianteEnVenta(peticion.varianteProductoId());
         var pedido = obtenerOCrearCarrito(clienteId);
-        int enCarrito = detallePedidoBO.buscarPorVariante(pedido, variante.getId()).map(DetallePedido::getCantidad).orElse(0);
+        int enCarrito = detallePedidoBO.piezasDeVariante(pedido, variante.getId());
         varianteProductoBO.validarExistencia(variante, enCarrito + peticion.cantidad());
         detallePedidoBO.agregarVariante(pedido, variante, peticion.cantidad());
         actualizarCarrito(pedido);
@@ -195,11 +198,57 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         if (peticion.cantidad() > 0) {
             var linea = detallePedidoBO.buscarPorVariante(pedido, peticion.varianteProductoId())
                     .orElseThrow(() -> new NegocioException(TipoError.NO_ENCONTRADO, "Ese producto ya no está en tu carrito"));
-            varianteProductoBO.validarExistencia(linea.getVariantes().get(0).getVarianteProducto(), peticion.cantidad());
+            int enCombos = detallePedidoBO.piezasDeVariante(pedido, peticion.varianteProductoId()) - linea.getCantidad();
+            varianteProductoBO.validarExistencia(linea.getVariantes().get(0).getVarianteProducto(), enCombos + peticion.cantidad());
         }
         detallePedidoBO.actualizarCantidad(pedido, peticion.varianteProductoId(), peticion.cantidad());
         actualizarCarrito(pedido);
         return aPedidoVentaDTO(pedido);
+    }
+
+    @Override
+    @Transactional
+    public PedidoVentaDTO agregarComboAlCarrito(Long clienteId, AgregarComboAlCarritoPeticionDTO peticion) {
+        var plantilla = comboBO.obtenerComboEnVenta(peticion.comboId());
+        var pedido = obtenerOCrearCarrito(clienteId);
+        int enCarrito = detallePedidoBO.buscarPorCombo(pedido, plantilla.getId()).map(DetallePedido::getCantidad).orElse(0);
+        validarExistenciaCombo(pedido, plantilla, enCarrito, enCarrito + peticion.cantidad());
+        detallePedidoBO.agregarCombo(pedido, plantilla, peticion.cantidad());
+        actualizarCarrito(pedido);
+        return aPedidoVentaDTO(pedido);
+    }
+
+    @Override
+    @Transactional
+    public PedidoVentaDTO actualizarCantidadCombo(Long clienteId, ActualizarCantidadComboPeticionDTO peticion) {
+        var pedido = bloquearCarrito(clienteId);
+        var linea = detallePedidoBO.buscarPorCombo(pedido, peticion.comboId())
+                .orElseThrow(() -> new NegocioException(TipoError.NO_ENCONTRADO, "Ese combo ya no está en tu carrito"));
+        if (peticion.cantidad() > linea.getCantidad()) {
+            // Solo para subir: bajar o quitar un combo siempre se permite, aunque ya no esté a la venta.
+            var plantilla = comboBO.obtenerComboEnVenta(peticion.comboId());
+            validarExistenciaCombo(pedido, plantilla, linea.getCantidad(), peticion.cantidad());
+        }
+        detallePedidoBO.actualizarCantidadCombo(pedido, peticion.comboId(), peticion.cantidad());
+        actualizarCarrito(pedido);
+        return aPedidoVentaDTO(pedido);
+    }
+
+    /**
+     * Cada pieza del combo alcanza para {@code combosNuevos} combos más lo que el carrito ya usa de esa
+     * variante (piezas sueltas y otros combos). {@code combosActuales} es lo que ya tiene la línea del combo.
+     */
+    private void validarExistenciaCombo(PedidoVenta pedido, DetallePedido plantilla, int combosActuales, int combosNuevos) {
+        for (var pieza : plantilla.getVariantes()) {
+            var variante = pieza.getVarianteProducto();
+            int porCombo = pieza.getCantidadEnCombo() == null ? 1 : pieza.getCantidadEnCombo();
+            int enLinea = detallePedidoBO.buscarPorCombo(pedido, plantilla.getId())
+                    .map(l -> l.getVariantes().stream().filter(dv -> dv.getVarianteProducto().getId().equals(variante.getId()))
+                            .mapToInt(dv -> combosActuales * (dv.getCantidadEnCombo() == null ? 1 : dv.getCantidadEnCombo())).sum())
+                    .orElse(0);
+            int resto = detallePedidoBO.piezasDeVariante(pedido, variante.getId()) - enLinea;
+            varianteProductoBO.validarExistencia(variante, resto + combosNuevos * porCombo);
+        }
     }
 
     @Override
@@ -256,6 +305,7 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         if (peticion.total() != null && peticion.total().compareTo(totales.total()) != 0)
             throw new NegocioException(TipoError.CONFLICTO_DE_DATOS,
                     "El total de tu pedido cambió. Revisa tu carrito antes de confirmar.");
+        validarCombosEnVenta(pedido);
         varianteProductoBO.validarExistencia(pedido);
 
         var estado = determinarEstadoInicial(metodoPago);
@@ -591,7 +641,21 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         var subtotalBase = BigDecimal.ZERO;
         var ahorro = BigDecimal.ZERO;
         var descuentos = BigDecimal.ZERO;
+        int piezasSueltas = 0;
+        var combosNoDisponibles = new LinkedHashSet<Long>();
         for (var detalle : lineas) {
+            if (detalle.esCombo()) {
+                var precioCombo = valor(detalle.getPrecioUnitario());
+                var combos = BigDecimal.valueOf(detalle.getCantidad());
+                totalPiezas += detalle.getCantidad() * detalle.getVariantes().stream()
+                        .mapToInt(dv -> dv.getCantidadEnCombo() == null ? 1 : dv.getCantidadEnCombo()).sum();
+                subtotalBase = subtotalBase.add(precioCombo.multiply(combos));
+                descuentos = descuentos.add(valor(detalle.getDescuentoUnitario()).multiply(combos));
+                if (pedido.getEstadoVenta() == EstadoVenta.PENDIENTE && !comboEnVenta(detalle))
+                    combosNoDisponibles.add(detalle.getCombo() == null ? detalle.getId() : detalle.getCombo().getId());
+                continue;
+            }
+            piezasSueltas += detalle.getCantidad();
             var producto = detalle.getVariantes().get(0).getVarianteProducto().getProducto();
             var precio = valor(detalle.getPrecioUnitario());
             var base = preciosBase.computeIfAbsent(producto.getId(), id -> precioBase(producto, precio));
@@ -611,16 +675,16 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         if (pedido.getEstadoVenta() == EstadoVenta.PENDIENTE && productos.size() == 1) {
             var producto = productos.values().iterator().next();
             niveles = productoVentaBO.obtenerNivelesPrecio(producto);
-            var proximo = productoVentaBO.obtenerSiguienteTipoPrecio(producto, totalPiezas);
+            var proximo = productoVentaBO.obtenerSiguienteTipoPrecio(producto, piezasSueltas);
             if (proximo.isPresent()) {
                 siguiente = proximo.get().getTipoPrecio().name();
-                faltantes = proximo.get().getMinPiezas() - totalPiezas;
+                faltantes = proximo.get().getMinPiezas() - piezasSueltas;
             }
         }
         var envio = valor(pedido.getCostoEnvio());
         var total = subtotalBase.subtract(ahorro).subtract(descuentos).add(envio);
         return new TotalesPedido(totalPiezas, tipoAplicado, siguiente, faltantes, niveles, subtotalBase, ahorro,
-                descuentos, envio, total, preciosBase);
+                descuentos, envio, total, preciosBase, combosNoDisponibles);
     }
 
     // ===== Avisos al cliente (CU-04) =====
@@ -768,6 +832,20 @@ public class PedidoVentaBO implements IPedidoVentaBO {
         if (pedido.getDetalles() == null || pedido.getDetalles().isEmpty())
             throw new NegocioException(TipoError.DATOS_INVALIDOS, "Tu carrito está vacío");
         return pedido;
+    }
+
+    /** ¿La línea de combo se puede comprar? Su plantilla sigue activa, vigente y con piezas a la venta. */
+    private boolean comboEnVenta(DetallePedido linea) {
+        return linea.getCombo() != null && comboBO.estaEnVenta(linea.getCombo());
+    }
+
+    /** Antes de registrar: ningún combo del carrito puede estar desactivado, vencido o con piezas fuera de venta. */
+    private void validarCombosEnVenta(PedidoVenta pedido) {
+        for (var linea : pedido.getDetalles()) {
+            if (linea.esCombo() && !comboEnVenta(linea))
+                throw new NegocioException(TipoError.DATOS_INVALIDOS, "El combo «" + linea.getNombre()
+                        + "» ya no está disponible. Quítalo de tu carrito para continuar.");
+        }
     }
 
     /** Quita códigos que dejaron de ser válidos, recalcula precios y guarda. */

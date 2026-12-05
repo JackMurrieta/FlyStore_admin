@@ -21,12 +21,16 @@ import java.util.Objects;
 public class PedidoVentaMapper {
 
     public static final String SIN_TALLA = "Única";
+    /** tipoPrecio de una línea de combo: precio fijo, fuera de los esquemas de mayoreo. */
+    public static final String TIPO_COMBO = "COMBO";
 
     public PedidoVentaDTO aPedidoVentaDTO(PedidoVenta pedido, TotalesPedido totales,
                                          OffsetDateTime fechaLimitePago, String enlaceWhatsapp) {
         var detalles = pedido.getDetalles() == null ? List.<DetallePedidoDTO>of() : pedido.getDetalles().stream()
                 .sorted(Comparator.comparing(DetallePedido::getId, Comparator.nullsLast(Comparator.naturalOrder())))
-                .map(d -> aDetallePedidoDTO(d, totales.preciosBase().get(producto(d).getId())))
+                .map(d -> d.esCombo()
+                        ? aDetalleComboDTO(d, !totales.combosNoDisponibles().contains(d.getCombo() == null ? d.getId() : d.getCombo().getId()))
+                        : aDetallePedidoDTO(d, totales.preciosBase().get(producto(d).getId())))
                 .toList();
         return new PedidoVentaDTO(
                 pedido.getId(),
@@ -84,7 +88,53 @@ public class PedidoVentaMapper {
                 dinero(precio),
                 dinero(descuento),
                 codigo,
-                dinero(precio.subtract(descuento).multiply(cantidad)));
+                dinero(precio.subtract(descuento).multiply(cantidad)),
+                null);
+    }
+
+    /**
+     * Línea de combo: se cobra al precio del combo (tipoPrecio COMBO) y lista sus piezas por separado.
+     * Existencia = combos completos que alcanzan con el stock actual.
+     */
+    public DetallePedidoDTO aDetalleComboDTO(DetallePedido detalle, boolean disponible) {
+        var precio = valor(detalle.getPrecioUnitario());
+        var cantidad = BigDecimal.valueOf(detalle.getCantidad());
+        var piezas = detalle.getVariantes().stream()
+                .sorted(Comparator.comparing((DetallePedidoVarianteProducto dv) -> dv.getVarianteProducto().getProducto().getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)).thenComparing(dv -> dv.getVarianteProducto().getId()))
+                .map(this::aPiezaEnPedidoDTO).toList();
+        int existencia = detalle.getVariantes().stream()
+                .mapToInt(dv -> (dv.getVarianteProducto().getStock() == null ? 0 : Math.max(0, dv.getVarianteProducto().getStock()))
+                        / Math.max(1, porCombo(dv)))
+                .min().orElse(0);
+        var imagen = detalle.getImagenUrl() != null ? detalle.getImagenUrl()
+                : piezas.stream().map(PiezaEnPedidoDTO::imagenUrl).filter(Objects::nonNull).findFirst().orElse(null);
+        var comboId = detalle.getCombo() == null ? null : detalle.getCombo().getId();
+        return new DetallePedidoDTO(
+                detalle.getId(), null, detalle.getNombre(), null, null, null, null, imagen,
+                detalle.getCantidad(), existencia, TIPO_COMBO,
+                dinero(precio), dinero(precio), dinero(BigDecimal.ZERO), null,
+                dinero(precio.multiply(cantidad)),
+                new ComboEnPedidoDTO(comboId, detalle.getNombre(), disponible, piezas));
+    }
+
+    private PiezaEnPedidoDTO aPiezaEnPedidoDTO(DetallePedidoVarianteProducto dv) {
+        var variante = dv.getVarianteProducto();
+        var producto = variante.getProducto();
+        return new PiezaEnPedidoDTO(
+                variante.getId(),
+                producto.getNombre(),
+                producto.getMarca() == null ? null : producto.getMarca().getNombre(),
+                variante.getTalla() == null || variante.getTalla().getTipoTalla() == null ? "Talla" : variante.getTalla().getTipoTalla().getNombre(),
+                variante.getTalla() == null ? SIN_TALLA : variante.getTalla().getEtiqueta(),
+                variante.getColor() == null ? null : variante.getColor().getNombreColor(),
+                imagen(variante),
+                porCombo(dv),
+                variante.getStock());
+    }
+
+    private static int porCombo(DetallePedidoVarianteProducto dv) {
+        return dv.getCantidadEnCombo() == null ? 1 : dv.getCantidadEnCombo();
     }
 
     public DatosEntregaDTO aDatosEntregaDTO(DatosEntrega datos, boolean predeterminada) {

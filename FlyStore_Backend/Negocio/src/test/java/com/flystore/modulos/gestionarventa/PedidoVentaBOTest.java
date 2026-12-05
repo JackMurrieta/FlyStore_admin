@@ -4,6 +4,10 @@ import com.flystore.contratos.gestionarventa.*;
 import com.flystore.dominio.excepcion.NegocioException;
 import com.flystore.dominio.excepcion.TipoError;
 import com.flystore.modulos.autenticacion.aplicacion.IClienteBO;
+import com.flystore.modulos.catalogo.aplicacion.ImagenesPublicas;
+import com.flystore.modulos.catalogo.aplicacion.puertos.IAlmacenImagenes;
+import com.flystore.modulos.combos.aplicacion.ComboBO;
+import com.flystore.modulos.combos.aplicacion.mappers.ComboMapper;
 import com.flystore.modulos.gestionarventa.aplicacion.*;
 import com.flystore.modulos.gestionarventa.aplicacion.mappers.PedidoAdminMapper;
 import com.flystore.modulos.gestionarventa.aplicacion.mappers.PedidoVentaMapper;
@@ -17,6 +21,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
+import java.util.stream.Stream;
 import static com.flystore.soporte.Dobles.puerto;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -27,6 +32,9 @@ class PedidoVentaBOTest {
     private final Cliente cliente = DatosVenta.cliente(7);
     private final Producto gorra = DatosVenta.gorra(1);
     private final VarianteProducto roja = DatosVenta.variante(10, gorra, "Rojo", 8);
+    private final VarianteProducto negra = DatosVenta.variante(11, gorra, "Negro", 5);
+    /** Combo «Dúo»: 2 gorras rojas + 1 negra por $250. */
+    private final DetallePedido duo = combo(500, "Dúo", "250.00", roja, 2, negra, 1);
     private final CodigoDescuento fly10 = DatosVenta.codigo(3, "FLY10", "50.00");
     private PedidoVenta carrito;
     private final List<PedidoVenta> pedidos = new ArrayList<>();
@@ -55,7 +63,14 @@ class PedidoVentaBOTest {
             if (m.equals("bloquearPorId")) return Optional.of(cliente);
             throw new AssertionError("IClienteDAO." + m);
         });
-        var varianteDAO = puerto(IVarianteProductoDAO.class, (m, a) -> roja.getId().equals(a[0]) ? Optional.of(roja) : Optional.empty());
+        var varianteDAO = puerto(IVarianteProductoDAO.class, (m, a) -> Stream.of(roja, negra).filter(v -> v.getId().equals(a[0])).findFirst());
+        var detalleDAO = puerto(IDetallePedidoDAO.class, (m, a) -> switch (m) {
+            case "obtenerCombo" -> duo.getId().equals(a[0]) ? Optional.of(duo) : Optional.empty();
+            default -> throw new AssertionError("IDetallePedidoDAO." + m);
+        });
+        var comboBO = new ComboBO(detalleDAO, varianteDAO, new ImagenesPublicas(puerto(IAlmacenImagenes.class, (m, a) -> {
+            throw new AssertionError("IAlmacenImagenes." + m);
+        })), new ComboMapper(), RELOJ);
         var codigoDAO = puerto(ICodigoDescuentoDAO.class, (m, a) -> switch (m) {
             case "obtenerPorCodigo" -> "FLY10".equalsIgnoreCase(((String) a[0]).trim()) ? Optional.of(fly10) : Optional.empty();
             case "bloquearPorId" -> Optional.of(fly10);
@@ -85,7 +100,7 @@ class PedidoVentaBOTest {
         });
         var productoVentaBO = new ProductoVentaBO();
         return new PedidoVentaBO(pedidoDAO, clienteDAO, new DetallePedidoBO(productoVentaBO), productoVentaBO,
-                new VarianteProductoBO(varianteDAO), new CodigoDescuentoBO(codigoDAO, RELOJ), clienteBO, historialBO, almacen,
+                new VarianteProductoBO(varianteDAO), new CodigoDescuentoBO(codigoDAO, RELOJ), comboBO, clienteBO, historialBO, almacen,
                 (telefono, mensaje) -> { throw new AssertionError("CU-02 no avisa al cliente"); },
                 new PedidoVentaMapper(), new PedidoAdminMapper(), RELOJ, "52 662 123 4567", TransactionOperations.withoutTransaction());
     }
@@ -93,6 +108,23 @@ class PedidoVentaBOTest {
     /** Como el flush de JPA: asigna id a las líneas nuevas. */
     private void simularFlush(PedidoVenta pedido) {
         for (var linea : pedido.getDetalles()) if (linea.getId() == null) DatosVenta.conId(linea, siguienteIdLinea++);
+    }
+
+    private static DetallePedido combo(long id, String nombre, String precio, Object... piezas) {
+        var plantilla = DatosVenta.conId(new DetallePedido(), id);
+        plantilla.setNombre(nombre);
+        plantilla.setPrecioUnitario(new BigDecimal(precio));
+        plantilla.setCantidad(1);
+        plantilla.setActivo(true);
+        plantilla.setVariantes(new ArrayList<>());
+        for (int i = 0; i < piezas.length; i += 2) {
+            var pieza = new DetallePedidoVarianteProducto();
+            pieza.setDetallePedido(plantilla);
+            pieza.setVarianteProducto((VarianteProducto) piezas[i]);
+            pieza.setCantidadEnCombo((Integer) piezas[i + 1]);
+            plantilla.getVariantes().add(pieza);
+        }
+        return plantilla;
     }
 
     private static void assertMonto(String esperado, BigDecimal real) {
@@ -320,5 +352,82 @@ class PedidoVentaBOTest {
         // Registrados hace más de 42 h, o con el vencimiento nuevo de un comprobante rechazado ya pasado.
         assertEquals(OffsetDateTime.now(RELOJ).minusHours(42), argumentosVencidos[1]);
         assertEquals(OffsetDateTime.now(RELOJ), argumentosVencidos[2]);
+    }
+
+    // ===== Combos =====
+
+    @Test void elComboSeCobraASuPrecioFijoYMuestraSusPiezasPorSeparado() {
+        var dto = bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 2));
+        assertEquals(1, dto.detalles().size());
+        var linea = dto.detalles().get(0);
+        assertEquals("Dúo", linea.productoNombre());
+        assertEquals(PedidoVentaMapper.TIPO_COMBO, linea.tipoPrecio());
+        assertNull(linea.varianteProductoId());
+        assertMonto("250.00", linea.precioUnitario());
+        assertMonto("500.00", linea.subtotal());
+        assertEquals(4, linea.existencia(), "8 rojas ÷ 2 por combo = 4; 5 negras alcanzan para 5");
+        assertTrue(linea.combo().disponible());
+        assertEquals(500L, linea.combo().comboId());
+        assertEquals(List.of(2, 1), linea.combo().piezas().stream().map(PiezaEnPedidoDTO::cantidadPorCombo).toList());
+        assertEquals(6, dto.totalPiezas(), "2 combos × 3 piezas");
+        assertEquals("BASE", dto.tipoPrecioAplicado(), "el combo no entra al mayoreo");
+        assertMonto("500.00", dto.total());
+        assertEquals(1, carrito.getDetalles().size());
+        assertSame(duo, carrito.getDetalles().get(0).getCombo());
+    }
+
+    @Test void agregarElMismoComboSumaYLasPiezasSueltasNoSeMezclan() {
+        bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1));
+        bo.agregarAlCarrito(7L, new AgregarAlCarritoPeticionDTO(10L, 1));
+        var dto = bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1));
+        assertEquals(2, dto.detalles().size());
+        var combo = dto.detalles().stream().filter(d -> d.combo() != null).findFirst().orElseThrow();
+        var suelta = dto.detalles().stream().filter(d -> d.combo() == null).findFirst().orElseThrow();
+        assertEquals(2, combo.cantidad());
+        assertEquals(1, suelta.cantidad());
+        assertMonto("150.00", suelta.precioUnitario());
+        assertMonto("650.00", dto.total());
+    }
+
+    @Test void comboYPiezasSueltasCompartenElStock() {
+        bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 3)); // 6 rojas
+        var error = assertThrows(NegocioException.class, () -> bo.agregarAlCarrito(7L, new AgregarAlCarritoPeticionDTO(10L, 3)));
+        assertTrue(error.getMessage().startsWith("Solo hay 8 piezas"), error.getMessage());
+        var otroCombo = assertThrows(NegocioException.class,
+                () -> bo.actualizarCantidadCombo(7L, new ActualizarCantidadComboPeticionDTO(500L, 5)));
+        assertTrue(otroCombo.getMessage().startsWith("Solo hay 8 piezas"), otroCombo.getMessage());
+        var dto = bo.actualizarCantidadCombo(7L, new ActualizarCantidadComboPeticionDTO(500L, 0));
+        assertTrue(dto.detalles().isEmpty());
+    }
+
+    @Test void lasPiezasSueltasNoSumanLasDelComboParaElMayoreo() {
+        bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1));
+        var dto = bo.agregarAlCarrito(7L, new AgregarAlCarritoPeticionDTO(10L, 5));
+        var suelta = dto.detalles().stream().filter(d -> d.combo() == null).findFirst().orElseThrow();
+        assertMonto("150.00", suelta.precioUnitario());
+        assertEquals("MAYOREO", dto.siguienteTipoPrecio());
+        assertEquals(1, dto.piezasParaSiguienteNivel(), "faltan las piezas sueltas, sin contar el combo");
+    }
+
+    @Test void elCarritoTomaElPrecioNuevoDelComboYNoDejaComprarloSiSeDesactiva() {
+        bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1));
+        duo.setPrecioUnitario(new BigDecimal("199.00"));
+        assertMonto("199.00", bo.obtenerPedidoEnCurso(7L).total());
+
+        duo.setActivo(false);
+        assertFalse(bo.obtenerPedidoEnCurso(7L).detalles().get(0).combo().disponible());
+        var folio = bo.generarFolio(7L).folio();
+        var error = assertThrows(NegocioException.class, () -> bo.registrarPedido(7L,
+                new RegistrarPedidoPeticionDTO(entrega(), new MetodoPagoDTO("EFECTIVO", folio, null, null), null)));
+        assertEquals("El combo «Dúo» ya no está disponible. Quítalo de tu carrito para continuar.", error.getMessage());
+        assertThrows(NegocioException.class, () -> bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1)));
+        assertTrue(bo.actualizarCantidadCombo(7L, new ActualizarCantidadComboPeticionDTO(500L, 0)).detalles().isEmpty(),
+                "bajar o quitar un combo desactivado sí se permite");
+    }
+
+    @Test void codigoDeDescuentoNoAplicaAlCombo() {
+        bo.agregarComboAlCarrito(7L, new AgregarComboAlCarritoPeticionDTO(500L, 1));
+        var error = assertThrows(NegocioException.class, () -> bo.aplicarCodigoDescuento(7L, new AplicarCodigoPeticionDTO("FLY10")));
+        assertEquals("El código no aplica a los productos de tu carrito", error.getMessage());
     }
 }

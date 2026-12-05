@@ -11,6 +11,8 @@ import java.math.BigDecimal;
  * @param precioUnitario    precio por pieza del esquema alcanzado por el producto.
  * @param descuentoUnitario descuento por pieza del código aplicado (0 si no hay).
  * @param subtotal          (precioUnitario − descuentoUnitario) × cantidad.
+ * @param combo             solo en líneas de combo: sus piezas (el precio de la línea es el del combo,
+ *                          tipoPrecio = COMBO, varianteProductoId y talla vacíos); null en líneas de un producto.
  */
 public record DetallePedidoDTO(
         Long id,
@@ -28,4 +30,5 @@ public record DetallePedidoDTO(
         BigDecimal precioUnitario,
         BigDecimal descuentoUnitario,
         CodigoDescuentoAplicadoDTO codigoDescuento,
-        BigDecimal subtotal) {}
+        BigDecimal subtotal,
+        ComboEnPedidoDTO combo) {}

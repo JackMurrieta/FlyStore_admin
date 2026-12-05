@@ -1,5 +1,6 @@
 package com.flystore.modulos.catalogo;
 
+import com.flystore.persistencia.dao.interfaces.IDetallePedidoDAO;
 import com.flystore.contratos.catalogo.*;
 import com.flystore.dominio.excepcion.*;
 import com.flystore.modulos.catalogo.aplicacion.ProductoBO;
@@ -32,14 +33,14 @@ class AltaConImagenTest {
             acciones.add(m);
             if (m.equals("existePorClave")) return false;
             guardado.set((Producto)a[0]); return null;
-        }), id -> false, new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> { acciones.add(m); return subida; }));
+        }), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> { acciones.add(m); return subida; }));
         bo.crearProductoConImagenes(dto(), List.of(png));
         assertEquals(List.of("existePorClave", "subir", "guardar"), acciones);
         assertEquals(subida.url(), guardado.get().getImagenes().getFirst().getUrlImagen());
     }
 
     @Test void rechazaArchivoVacioGrandeOConTipoFalsificadoAntesDeSubir() {
-        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError(m); }), id -> false,
+        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError(m); }), puerto(IDetallePedidoDAO.class, (m, a) -> false),
                 new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> { throw new AssertionError(m); }));
         for (var imagen : List.of(new ArchivoImagen(new byte[0], "image/png"),
                 new ArchivoImagen("<svg/>".getBytes(), "image/png"),
@@ -49,7 +50,7 @@ class AltaConImagenTest {
     }
 
     @Test void duplicadoNoSubeArchivos() {
-        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> true), id -> false, new ProductoMapper(),
+        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> true), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(),
                 puerto(IAlmacenImagenes.class, (m,a) -> { throw new AssertionError("No subir un duplicado"); }));
         assertEquals(TipoError.RECURSO_YA_EXISTE, assertThrows(NegocioException.class, () -> bo.crearProductoConImagenes(dto(), List.of(png))).getTipoError());
     }
@@ -59,7 +60,7 @@ class AltaConImagenTest {
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             if (m.equals("existePorClave")) return false;
             throw new com.flystore.persistencia.excepcion.DatosCatalogoInvalidosException("Talla inválida");
-        }), id -> false, new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
+        }), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
             if (m.equals("subir")) return subida;
             assertEquals(subida.ruta(), a[0]); eliminada.set(true); throw new IllegalStateException("Storage no disponible");
         }));
@@ -71,7 +72,7 @@ class AltaConImagenTest {
         for (int estado : new int[]{TransactionSynchronization.STATUS_COMMITTED, TransactionSynchronization.STATUS_ROLLED_BACK}) {
             var eliminadas = new AtomicInteger();
             var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> m.equals("existePorClave") ? false : null),
-                    id -> false, new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
+                    puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
                         if (m.equals("subir")) return subida;
                         eliminadas.incrementAndGet(); return null;
                     }));

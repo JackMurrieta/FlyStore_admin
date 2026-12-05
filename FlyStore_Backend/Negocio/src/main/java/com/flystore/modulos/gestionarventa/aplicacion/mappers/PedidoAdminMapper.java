@@ -106,6 +106,7 @@ public class PedidoAdminMapper {
     // ===== Auxiliares =====
 
     private LineaPedidoDTO toLineaDTO(DetallePedido detalle) {
+        if (detalle.esCombo()) return toLineaComboDTO(detalle);
         var variante = detalle.getVariantes().get(0).getVarianteProducto();
         var color = variante.getColor() == null ? null : variante.getColor().getNombreColor();
         var precio = valor(detalle.getPrecioUnitario()).subtract(valor(detalle.getDescuentoUnitario()));
@@ -116,6 +117,26 @@ public class PedidoAdminMapper {
                 cantidad,
                 dinero(precio),
                 dinero(precio.multiply(BigDecimal.valueOf(cantidad))));
+    }
+
+    /** Combo: se cobra a su precio y lista las piezas a preparar con su cantidad total. */
+    private LineaPedidoDTO toLineaComboDTO(DetallePedido detalle) {
+        var precio = valor(detalle.getPrecioUnitario()).subtract(valor(detalle.getDescuentoUnitario()));
+        int cantidad = detalle.getCantidad() == null ? 0 : detalle.getCantidad();
+        var piezas = detalle.getVariantes().stream()
+                .sorted(java.util.Comparator.comparing((DetallePedidoVarianteProducto dv) -> dv.getVarianteProducto().getProducto().getNombre(),
+                        java.util.Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .map(dv -> {
+                    var variante = dv.getVarianteProducto();
+                    var color = variante.getColor() == null ? null : variante.getColor().getNombreColor();
+                    int porCombo = dv.getCantidadEnCombo() == null ? 1 : dv.getCantidadEnCombo();
+                    return new PiezaLineaPedidoDTO(
+                            variante.getProducto().getNombre() + (tieneTexto(color) ? " · " + color.trim() : ""),
+                            variante.getTalla() == null ? null : variante.getTalla().getEtiqueta(),
+                            porCombo * cantidad);
+                }).toList();
+        return new LineaPedidoDTO("Combo: " + detalle.getNombre(), null, cantidad, dinero(precio),
+                dinero(precio.multiply(BigDecimal.valueOf(cantidad))), piezas);
     }
 
     private ComprobanteDTO toComprobanteDTO(PedidoAdminCompleto completo) {

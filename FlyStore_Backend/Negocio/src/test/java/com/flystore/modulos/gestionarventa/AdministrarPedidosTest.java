@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.flystore.modulos.combos.aplicacion.IComboBO;
 import static com.flystore.soporte.Dobles.puerto;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -113,6 +114,7 @@ class AdministrarPedidosTest {
         };
         var productoVentaBO = new ProductoVentaBO();
         return new PedidoVentaBO(pedidoDAO, clienteDAO, detalleBO, productoVentaBO, new VarianteProductoBO(varianteDAO), codigoBO,
+                puerto(IComboBO.class, (m, a) -> { throw new AssertionError("IComboBO." + m); }),
                 new ClienteBO(clienteDAO, new PedidoVentaMapper()), new HistorialPedidoBO(historialDAO, adminBO, empleadoBO, RELOJ),
                 almacen, notificador, new PedidoVentaMapper(), new PedidoAdminMapper(), RELOJ, "52 662 123 4567",
                 TransactionOperations.withoutTransaction());

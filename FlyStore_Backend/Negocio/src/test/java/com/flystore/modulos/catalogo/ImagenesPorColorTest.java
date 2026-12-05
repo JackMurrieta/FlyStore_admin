@@ -1,5 +1,6 @@
 package com.flystore.modulos.catalogo;
 
+import com.flystore.persistencia.dao.interfaces.IDetallePedidoDAO;
 import com.flystore.contratos.catalogo.*;
 import com.flystore.dominio.excepcion.*;
 import com.flystore.modulos.catalogo.aplicacion.ProductoBO;
@@ -35,7 +36,7 @@ class ImagenesPorColorTest {
             if (m.equals("existePorClave")) return false;
             if (m.equals("guardar")) { guardado.set((Producto) a[0]); return null; }
             throw new AssertionError(m);
-        }), id -> false, new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
+        }), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
             int n = subidas.getAndIncrement();
             return new ImagenAlmacenada("catalogo/" + n + ".png", "https://cdn/" + n + ".png");
         }));
@@ -51,7 +52,7 @@ class ImagenesPorColorTest {
     }
 
     @Test void cadaColorDebeTenerImagenYCadaImagenUnColorDeLasVariantesAntesDeSubir() {
-        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError("No consultar: " + m); }), id -> false,
+        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError("No consultar: " + m); }), puerto(IDetallePedidoDAO.class, (m, a) -> false),
                 new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> { throw new AssertionError("No subir: " + m); }));
         var casos = Map.<String, Runnable>of(
                 "Gris", () -> bo.crearProductoConImagenes(dto(List.of(archivo(0, "Negro"))), List.of(png)),
@@ -75,7 +76,7 @@ class ImagenesPorColorTest {
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             if (m.equals("existePorClave")) return false;
             throw new AssertionError("No debe guardar: " + m);
-        }), id -> false, new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
+        }), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> {
             if (m.equals("eliminar")) { retiradas.add((String) a[0]); return null; }
             if (subidas.getAndIncrement() == 1) throw new NegocioException(TipoError.SERVICIO_NO_DISPONIBLE, "No se pudo subir la imagen");
             return new ImagenAlmacenada("catalogo/0.png", "https://cdn/0.png");
@@ -91,7 +92,7 @@ class ImagenesPorColorTest {
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             if (m.equals("existePorClave")) return false;
             guardado.set((Producto) a[0]); return null;
-        }), id -> false, new ProductoMapper(), null);
+        }), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), null);
         bo.crearProducto(dto(List.of(new ImagenColorDTO(null, "https://x/negro.jpg", null, "Negro"),
                 new ImagenColorDTO(null, "https://x/gris.jpg", null, "Gris"))));
         assertEquals("Gris", guardado.get().getImagenes().get(1).getColor().getNombreColor());

@@ -79,6 +79,9 @@ Rutas del panel (`/admin` en el frontend). Todas exigen sesión de personal; Emp
 | Códigos de descuento | `GET/POST /api/admin/codigos-descuento`, `PUT .../{id}`, `PATCH .../{id}/estado` | ADMIN y EMPLEADO |
 | Contenido del sitio | `/api/admin/contenido/banners`, `/secciones`, `/textos` (y `/orden` para reordenar) | ADMIN y EMPLEADO |
 | Configuración · cuentas bancarias | `GET/POST /api/admin/configuracion/cuentas-bancarias`, `PUT/DELETE .../{id}`; CLABE con dígito verificador, una sola activa (la del checkout) | ADMIN |
+| Combos | `GET/POST /api/admin/combos`, `PUT /api/admin/combos/{id}` (multipart «combo» + «imagen»), `DELETE /{id}` borra si ningún pedido registrado lo tiene y si no lo desactiva | ADMIN y EMPLEADO |
+| Combos en la tienda | `GET /api/contenido/combos`, `GET /api/contenido/combos/{id}` (solo activos, vigentes y con piezas a la venta) | público |
+| Combos en el carrito | `POST /api/ventas/pedido-en-curso/combos` `{comboId, cantidad}`, `PATCH /api/ventas/pedido-en-curso/combos/cantidad` (0 lo quita) | CLIENTE |
 
 La tienda lee el contenido sin sesión en `GET /api/contenido/inicio` (carrusel, tarjetas promocionales, filas de productos y textos) y `GET /api/contenido/sitio` (textos del pie). Requiere `Persistencia/migraciones/006_contenido_sitio.sql`.
 

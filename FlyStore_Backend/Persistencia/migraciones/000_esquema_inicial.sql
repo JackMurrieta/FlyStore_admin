@@ -133,11 +133,18 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
     );
 
     create table detalle_pedido (
+        activo boolean,
         cantidad integer,
         descuento_unitario numeric(38,2),
+        fecha_fin date,
+        fecha_inicio date,
         precio_unitario numeric(38,2),
+        combo_id bigint,
         id bigserial not null,
-        pedido_venta_id bigint not null,
+        pedido_venta_id bigint,
+        descripcion TEXT,
+        imagen_url varchar(500),
+        nombre varchar(120),
         tipo_precio TipoPrecio,
         primary key (id)
     );
@@ -346,6 +353,11 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
        references cliente;
 
     alter table if exists detalle_pedido 
+       add constraint FKm8jhy376r1pp4ftgas9xh7jsx 
+       foreign key (combo_id) 
+       references detalle_pedido;
+
+    alter table if exists detalle_pedido 
        add constraint FK7syobevtji2ii9rrk8hbnpe65 
        foreign key (pedido_venta_id) 
        references pedido_venta;
@@ -540,7 +552,9 @@ BEGIN
             ('pago_efectivo', 'ck_pago_efectivo_montos', 'cantidad_recibida >= 0 AND cambio >= 0'),
             ('codigo_descuento', 'ck_codigo_descuento_monto', 'monto_fijo >= 0'),
             ('codigo_descuento', 'ck_codigo_descuento_usos', 'usos_actuales >= 0 AND limite_usos >= 0'),
-            ('codigo_descuento', 'ck_codigo_descuento_vigencia', 'fecha_fin >= fecha_inicio')
+            ('codigo_descuento', 'ck_codigo_descuento_vigencia', 'fecha_fin >= fecha_inicio'),
+            ('detalle_pedido', 'ck_detalle_pedido_vigencia', 'fecha_fin >= fecha_inicio'),
+            ('detalle_pedido', 'ck_detalle_pedido_combo_en_pedido', 'combo_id IS NULL OR pedido_venta_id IS NOT NULL')
         ) AS t(tabla, nombre, condicion)
     LOOP
         IF NOT EXISTS (
@@ -561,6 +575,11 @@ CREATE INDEX IF NOT EXISTS idx_historial_pedido_pedido_venta ON historial_pedido
 -- Mismos índices que 006_contenido_sitio.sql.
 CREATE INDEX IF NOT EXISTS idx_banner_sitio_ubicacion ON banner_sitio (ubicacion, orden);
 CREATE INDEX IF NOT EXISTS idx_seccion_inicio_producto_seccion ON seccion_inicio_producto (seccion_inicio_id, orden);
+
+-- Combos: plantillas (detalle_pedido sin pedido) y líneas de pedido creadas desde un combo.
+-- Mismos índices que 007_combos.sql.
+CREATE INDEX IF NOT EXISTS idx_detalle_pedido_combo ON detalle_pedido (combo_id);
+CREATE INDEX IF NOT EXISTS idx_detalle_pedido_plantilla ON detalle_pedido (id) WHERE pedido_venta_id IS NULL;
 
 -- Las consultas de la aplicación pasan por el backend, que valida sesión y roles.
 -- RLS sin políticas evita exponer estas tablas mediante las claves públicas de Supabase.

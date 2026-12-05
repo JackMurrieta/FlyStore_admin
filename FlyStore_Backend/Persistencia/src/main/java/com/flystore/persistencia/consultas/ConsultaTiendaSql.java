@@ -56,8 +56,8 @@ public final class ConsultaTiendaSql {
             + "(select pp.precio from precio_producto pp where pp.producto_id = p.id and " + PRECIO_VALIDO
             + " order by pp.min_piezas, pp.precio limit 1))";
 
-    /** Piezas vendidas del producto en pedidos con pago confirmado. */
-    private static final String VENDIDOS = "(select coalesce(sum(dp.cantidad), 0) from detalle_pedido dp"
+    /** Piezas vendidas del producto en pedidos con pago confirmado (en un combo: cantidad × piezas del combo). */
+    private static final String VENDIDOS = "(select coalesce(sum(dp.cantidad * dpv.cantidad_en_combo), 0) from detalle_pedido dp"
             + " join detalle_pedido_variante_producto dpv on dpv.detalle_pedido_id = dp.id"
             + " join variante_producto vv on vv.id = dpv.variante_producto_id"
             + " join pedido_venta pv on pv.id = dp.pedido_venta_id"

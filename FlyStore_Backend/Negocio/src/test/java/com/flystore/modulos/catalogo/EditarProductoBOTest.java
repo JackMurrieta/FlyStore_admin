@@ -1,5 +1,6 @@
 package com.flystore.modulos.catalogo;
 
+import com.flystore.persistencia.dao.interfaces.IDetallePedidoDAO;
 import com.flystore.contratos.catalogo.*;
 import com.flystore.dominio.excepcion.*;
 import com.flystore.modulos.catalogo.aplicacion.ProductoBO;
@@ -92,7 +93,7 @@ class EditarProductoBOTest {
     }
 
     @Test void validaLaPeticionAntesDeConsultarLaBase() {
-        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError("No consultar: " + m); }), id -> false,
+        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> { throw new AssertionError("No consultar: " + m); }), puerto(IDetallePedidoDAO.class, (m, a) -> false),
                 new ProductoMapper(), puerto(IAlmacenImagenes.class, (m,a) -> { throw new AssertionError("No subir: " + m); }));
         var base = edicion();
         for (var dto : List.of(
@@ -136,7 +137,7 @@ class EditarProductoBOTest {
     @Test void claveDeOtroProductoYProductoInexistente() {
         var duplicada = assertThrows(NegocioException.class, () -> bo(true).editarProducto("7", edicion(), List.of(png)));
         assertEquals(TipoError.RECURSO_YA_EXISTE, duplicada.getTipoError());
-        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> Optional.empty()), id -> false, new ProductoMapper(), null);
+        var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> Optional.empty()), puerto(IDetallePedidoDAO.class, (m, a) -> false), new ProductoMapper(), null);
         assertEquals(TipoError.RECURSO_NO_ENCONTRADO, assertThrows(NegocioException.class, () -> bo.editarProducto("7", edicion(), List.of(png))).getTipoError());
         assertEquals(TipoError.RECURSO_NO_ENCONTRADO, assertThrows(NegocioException.class, () -> bo.obtenerProductoParaEditar("7")).getTipoError());
     }
@@ -197,7 +198,7 @@ class EditarProductoBOTest {
             case "eliminar" -> { eliminadas.add((String) a[0]); yield null; }
             default -> throw new AssertionError(m);
         });
-        return new ProductoBO(dao, id -> true, new ProductoMapper(), almacen);
+        return new ProductoBO(dao, puerto(IDetallePedidoDAO.class, (m, a) -> true), new ProductoMapper(), almacen);
     }
 
     /** Copia del DTO con un campo cambiado. */
