@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import com.flystore.persistencia.dao.interfaces.IProductoDAO;
+import com.flystore.persistencia.dao.interfaces.IDetallePedidoDAO;
 import com.flystore.persistencia.entidades.Producto;
 import com.flystore.modulos.catalogo.aplicacion.mappers.ProductoMapper;
 import java.util.concurrent.atomic.AtomicReference;
@@ -50,7 +51,7 @@ class CatalogoControllerTest {
             if (m.equals("existePorClave")) return false;
             if (m.equals("guardar")) { guardado.set((Producto)a[0]); return null; }
             throw new AssertionError(m);
-        }), id -> false, new ProductoMapper(), null);
+        }), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), null);
         var alta = MockMvcBuilders.standaloneSetup(new ProductoController(bo))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         alta.perform(post("/api/productos").contentType("application/json").content(ALTA))
@@ -68,7 +69,7 @@ class CatalogoControllerTest {
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             if (m.equals("existePorClave")) return true;
             throw new AssertionError("No guardar datos rechazados: " + m);
-        }), id -> false, new ProductoMapper(), null);
+        }), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), null);
         var alta = MockMvcBuilders.standaloneSetup(new ProductoController(bo))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         alta.perform(post("/api/productos").contentType("application/json").content(ALTA))
@@ -108,7 +109,7 @@ class CatalogoControllerTest {
             if (m.equals("existePorClave")) return false;
             if (m.equals("guardar")) { guardado.set((Producto)a[0]); return null; }
             throw new AssertionError(m);
-        }), id -> false, new ProductoMapper(), almacen);
+        }), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), almacen);
         var alta = MockMvcBuilders.standaloneSetup(new ProductoController(bo))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         var metadata = new org.springframework.mock.web.MockMultipartFile("producto", "producto.json", "application/json",
@@ -169,7 +170,7 @@ class CatalogoControllerTest {
         });
         var proxy = new org.springframework.aop.framework.ProxyFactory(dao);
         proxy.addAdvice(new org.springframework.dao.support.PersistenceExceptionTranslationInterceptor(new org.springframework.orm.jpa.vendor.HibernateJpaDialect()));
-        var bo = new ProductoBO((IProductoDAO)proxy.getProxy(), id -> false, new ProductoMapper(), null);
+        var bo = new ProductoBO((IProductoDAO)proxy.getProxy(), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), null);
         MockMvcBuilders.standaloneSetup(new ProductoController(bo)).setControllerAdvice(new GlobalExceptionHandler()).build()
             .perform(post("/api/productos").contentType("application/json").content(ALTA))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("DATOS_INVALIDOS"))
@@ -186,7 +187,7 @@ class CatalogoControllerTest {
                 if (m.equals("cambiarEstado")) assertEquals(com.flystore.persistencia.entidades.EstadoProducto.INACTIVO, a[1]);
                 return null;
             });
-            var bo = new ProductoBO(dao, id -> { pasos.add("existenVentasDeProducto"); return ventas; }, new ProductoMapper(), null);
+            var bo = new ProductoBO(dao, puerto(IDetallePedidoDAO.class, (metodo, args) -> { pasos.add(metodo); return ventas; }), new ProductoMapper(), null);
             var api = MockMvcBuilders.standaloneSetup(new ProductoController(bo)).setControllerAdvice(new GlobalExceptionHandler()).build();
             api.perform(delete("/api/productos/9223372036854775807"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.idProducto").value("9223372036854775807"))
@@ -199,7 +200,7 @@ class CatalogoControllerTest {
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             if (m.equals("obtenerPorId")) return java.util.Optional.of(new Producto());
             throw new org.springframework.dao.DataIntegrityViolationException("Referencia existente");
-        }), id -> false, new ProductoMapper(), null);
+        }), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), null);
         var api = MockMvcBuilders.standaloneSetup(new ProductoController(bo)).setControllerAdvice(new GlobalExceptionHandler()).build();
         api.perform(delete("/api/productos/7")).andExpect(status().isConflict());
         api.perform(delete("/api/productos/no-es-id")).andExpect(status().isBadRequest());
@@ -209,7 +210,7 @@ class CatalogoControllerTest {
         var recibidos = new AtomicReference<Object[]>();
         var bo = new ProductoBO(puerto(IProductoDAO.class, (m,a) -> {
             assertEquals("buscarPagina", m); recibidos.set(a); return List.of();
-        }), id -> false, new ProductoMapper(), null);
+        }), puerto(IDetallePedidoDAO.class, (metodo, args) -> false), new ProductoMapper(), null);
         var api = MockMvcBuilders.standaloneSetup(new ProductoController(bo)).setControllerAdvice(new GlobalExceptionHandler()).build();
         api.perform(get("/api/productos/buscar").param("idCategoria", "9223372036854775807").param("estado", "STOCK_BAJO").param("pagina", "2").param("tamano", "7"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.productos").isEmpty()).andExpect(jsonPath("$.pagina").value(2));
