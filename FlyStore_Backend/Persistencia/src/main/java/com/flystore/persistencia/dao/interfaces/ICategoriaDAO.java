@@ -10,4 +10,7 @@ public interface ICategoriaDAO {
     Optional<Categoria> obtenerPorNombre(String nombre);
 
     Optional<Categoria> obtenerPorId(Long id);
+
+    /** Cambio de una línea existente (imagen de su tarjeta en el inicio). */
+    Categoria guardar(Categoria categoria);
 }

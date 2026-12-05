@@ -59,6 +59,7 @@ create type TipoCliente as enum ('BASE','MAYOREO','DISTRIBUIDOR','EMPRENDEDOR','
         fecha_actualizacion timestamp(6) with time zone,
         id bigserial not null,
         enlace varchar(500),
+        imagen_movil_url varchar(500),
         imagen_url varchar(500),
         subtitulo varchar(500),
         texto_boton varchar(255),

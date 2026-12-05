@@ -40,7 +40,7 @@ class BannerSitioBOTest {
                 yield banner;
             }
             case "eliminar" -> { banners.remove(a[0]); yield null; }
-            case "imagenEnUso" -> banners.stream().anyMatch(b -> a[0].equals(b.getImagenUrl()));
+            case "imagenEnUso" -> banners.stream().anyMatch(b -> a[0].equals(b.getImagenUrl()) || a[0].equals(b.getImagenMovilUrl()));
             default -> throw new AssertionError(m);
         });
         var storage = puerto(IAlmacenImagenes.class, (m, a) -> switch (m) {
@@ -120,6 +120,25 @@ class BannerSitioBOTest {
         assertNull(bo.editarBanner(1L, peticion(null, "Sin cambiar foto", null, null), null).subtitulo());
         assertEquals(URL_NUEVA, banners.getFirst().getImagenUrl(), "sin foto nueva se conserva la actual");
         assertTrue(almacen.isEmpty());
+    }
+
+    @Test void laFotoDeCelularEsOpcionalSoloEnElCarruselYSePuedeQuitar() {
+        var bo = bo();
+        var creado = bo.crearBanner(peticion("CARRUSEL", "Slide", null, null), PNG, PNG);
+        assertEquals(URL_NUEVA, creado.imagenMovilUrl());
+        assertNull(bo.crearBanner(peticion("CARRUSEL", "Sin celular", null, null), PNG).imagenMovilUrl());
+        assertEquals(TipoError.DATOS_INVALIDOS, error(() -> bo.crearBanner(peticion("PROMOCION", "Envío", null, null), null, PNG)),
+                "las tarjetas promocionales no llevan foto de celular");
+
+        var vieja = "https://proyecto.supabase.co/storage/v1/object/public/productos/catalogo/vieja.png";
+        var slide = existente(1, "CARRUSEL", 1, "/carrusel/carrusel1.webp");
+        slide.setImagenMovilUrl(vieja);
+        var quitar = new GuardarBannerPeticionDTO(null, "Slide", null, null, null, null, true);
+        assertEquals(TipoError.DATOS_INVALIDOS, error(() -> bo.editarBanner(1L, quitar, null, PNG)), "subir y quitar a la vez");
+        almacen.clear();
+        assertNull(bo.editarBanner(1L, quitar, null, null).imagenMovilUrl());
+        assertEquals("/carrusel/carrusel1.webp", slide.getImagenUrl(), "la foto principal se conserva");
+        assertEquals(List.of("eliminar catalogo/vieja.png"), almacen);
     }
 
     @Test void ordenarExigeTodosLosBannersDeLaUbicacionUnaVez() {

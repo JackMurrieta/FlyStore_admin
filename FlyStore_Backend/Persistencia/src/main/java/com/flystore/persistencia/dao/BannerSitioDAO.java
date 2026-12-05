@@ -53,7 +53,7 @@ public class BannerSitioDAO implements IBannerSitioDAO {
     @Override
     public boolean imagenEnUso(String url) {
         if (url == null) return false;
-        return entityManager.createQuery("select count(b) from BannerSitio b where b.imagenUrl = :url", Long.class)
+        return entityManager.createQuery("select count(b) from BannerSitio b where b.imagenUrl = :url or b.imagenMovilUrl = :url", Long.class)
                 .setParameter("url", url).getSingleResult() > 0;
     }
 }

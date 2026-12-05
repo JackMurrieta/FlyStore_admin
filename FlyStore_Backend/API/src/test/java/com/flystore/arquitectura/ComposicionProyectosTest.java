@@ -56,6 +56,7 @@ class ComposicionProyectosTest {
                 Map.entry("com.flystore.modulos.contenido.aplicacion.BannerSitioBO", "Negocio"),
                 Map.entry("com.flystore.modulos.contenido.aplicacion.ContenidoSitioBO", "Negocio"),
                 Map.entry("com.flystore.modulos.contenido.aplicacion.SeccionInicioBO", "Negocio"),
+                Map.entry("com.flystore.modulos.contenido.aplicacion.LineaInicioBO", "Negocio"),
                 Map.entry("com.flystore.persistencia.dao.BannerSitioDAO", "Persistencia"),
                 Map.entry("com.flystore.persistencia.dao.ContenidoSitioDAO", "Persistencia"),
                 Map.entry("com.flystore.persistencia.dao.SeccionInicioDAO", "Persistencia"),

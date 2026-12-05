@@ -57,7 +57,7 @@ public class BannerSitioBO implements IBannerSitioBO {
 
     @Override
     @Transactional
-    public BannerDTO crearBanner(GuardarBannerPeticionDTO peticion, ArchivoImagen imagen) {
+    public BannerDTO crearBanner(GuardarBannerPeticionDTO peticion, ArchivoImagen imagen, ArchivoImagen imagenMovil) {
         if (peticion == null) throw invalido("Faltan los datos del banner");
         var ubicacion = ubicacion(peticion.ubicacion());
         var reglas = REGLAS.get(ubicacion);
@@ -66,6 +66,7 @@ public class BannerSitioBO implements IBannerSitioBO {
             throw new NegocioException(TipoError.CONFLICTO_DE_DATOS,
                     "Puedes tener máximo " + reglas.maximo() + " " + reglas.nombre() + ". Elimina uno para agregar otro.");
         validarImagen(ubicacion, imagen, false);
+        validarImagenMovil(ubicacion, imagenMovil, peticion);
         var banner = new BannerSitio();
         banner.setUbicacion(ubicacion);
         aplicarTextos(banner, peticion, reglas);
@@ -73,24 +74,30 @@ public class BannerSitioBO implements IBannerSitioBO {
         banner.setOrden(existentes.stream().map(BannerSitio::getOrden).filter(o -> o != null).max(Integer::compare).orElse(0) + 1);
         banner.setFechaActualizacion(OffsetDateTime.now(reloj));
         if (imagen != null) banner.setImagenUrl(imagenes.subir(imagen));
+        if (imagenMovil != null) banner.setImagenMovilUrl(imagenes.subir(imagenMovil));
         return ContenidoMapper.aBannerDTO(bannerDAO.guardar(banner));
     }
 
     @Override
     @Transactional
-    public BannerDTO editarBanner(Long idBanner, GuardarBannerPeticionDTO peticion, ArchivoImagen imagen) {
+    public BannerDTO editarBanner(Long idBanner, GuardarBannerPeticionDTO peticion, ArchivoImagen imagen, ArchivoImagen imagenMovil) {
         if (peticion == null) throw invalido("Faltan los datos del banner");
         var banner = banner(idBanner);
         var reglas = REGLAS.get(banner.getUbicacion());
         if (reglas == null) throw invalido("Ubicación de banner desconocida");
         validarImagen(banner.getUbicacion(), imagen, banner.getImagenUrl() != null);
+        validarImagenMovil(banner.getUbicacion(), imagenMovil, peticion);
         var imagenAnterior = banner.getImagenUrl();
+        var imagenMovilAnterior = banner.getImagenMovilUrl();
         aplicarTextos(banner, peticion, reglas);
         if (peticion.activo() != null) banner.setActivo(peticion.activo());
         if (imagen != null) banner.setImagenUrl(imagenes.subir(imagen));
+        if (imagenMovil != null) banner.setImagenMovilUrl(imagenes.subir(imagenMovil));
+        else if (Boolean.TRUE.equals(peticion.quitarImagenMovil())) banner.setImagenMovilUrl(null);
         banner.setFechaActualizacion(OffsetDateTime.now(reloj));
         var guardado = bannerDAO.guardar(banner);
         if (imagenAnterior != null && !imagenAnterior.equals(guardado.getImagenUrl())) retirarSiNoSeUsa(imagenAnterior);
+        if (imagenMovilAnterior != null && !imagenMovilAnterior.equals(guardado.getImagenMovilUrl())) retirarSiNoSeUsa(imagenMovilAnterior);
         return ContenidoMapper.aBannerDTO(guardado);
     }
 
@@ -99,8 +106,10 @@ public class BannerSitioBO implements IBannerSitioBO {
     public void eliminarBanner(Long idBanner) {
         var banner = banner(idBanner);
         var imagen = banner.getImagenUrl();
+        var imagenMovil = banner.getImagenMovilUrl();
         bannerDAO.eliminar(banner);
         if (imagen != null) retirarSiNoSeUsa(imagen);
+        if (imagenMovil != null) retirarSiNoSeUsa(imagenMovil);
     }
 
     @Override
@@ -140,6 +149,15 @@ public class BannerSitioBO implements IBannerSitioBO {
         if (PROMOCION.equals(ubicacion) && imagen != null) throw invalido("Las tarjetas promocionales no llevan foto");
         if (CARRUSEL.equals(ubicacion) && imagen == null && !yaTieneImagen) throw invalido("Sube la foto del slide");
         if (imagen != null) imagenes.validar(imagen);
+    }
+
+    /** Solo los slides del carrusel llevan foto de celular; subirla y quitarla a la vez no tiene sentido. */
+    private void validarImagenMovil(String ubicacion, ArchivoImagen imagenMovil, GuardarBannerPeticionDTO peticion) {
+        if (imagenMovil == null) return;
+        if (PROMOCION.equals(ubicacion)) throw invalido("Las tarjetas promocionales no llevan foto");
+        if (Boolean.TRUE.equals(peticion.quitarImagenMovil()))
+            throw invalido("Sube una foto de celular nueva o quita la actual, no ambas");
+        imagenes.validar(imagenMovil);
     }
 
     /** Ruta de la tienda («/categoria/caps») o dirección https completa. Vacío = sin enlace. */

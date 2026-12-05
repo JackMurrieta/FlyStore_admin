@@ -13,6 +13,8 @@ Si las tablas ya existen pero el catálogo está vacío, aplicar `001_catalogo.s
 
 `007_combos.sql` habilita los combos: un combo es un `detalle_pedido` sin pedido (plantilla) con nombre, descripción, imagen, precio, activo y vigencia; sus piezas van en `detalle_pedido_variante_producto`. Las líneas del carrito creadas desde un combo guardan `combo_id`. Solo agrega columnas opcionales y hace opcional `pedido_venta_id`; se puede repetir. Una base nueva ya lo trae en `000`.
 
+`008_fotos_celular.sql` agrega `banner_sitio.imagen_movil_url`, la foto opcional de cada slide para pantallas de celular. Las tarjetas de las líneas del inicio no requieren columnas nuevas: su imagen va en `categoria.logo_url` y su título, descripción y foto de celular en `contenido_sitio` con las claves `linea.{clave}.titulo`, `linea.{clave}.descripcion` y `linea.{clave}.imagen_movil`. Se puede repetir. Una base nueva ya lo trae en `000`.
+
 El inicial se detiene si detecta una tabla existente de FlyStore. No contiene borrado ni reemplazo de tablas o datos. Si falla, revisar el error antes de intentar otra cosa; no eliminar tablas para forzar su ejecución.
 
 Las tablas tienen RLS habilitado sin políticas de acceso público. El backend actual se conecta por JDBC con el usuario de conexión del proyecto y aplica la autorización en Spring Security. Los datos no se consultan directamente desde el navegador con las claves públicas de Supabase.

@@ -5,6 +5,7 @@ import com.flystore.contratos.contenido.ContenidoInicioDTO;
 import com.flystore.contratos.contenido.TextosSitioDTO;
 import com.flystore.modulos.contenido.aplicacion.IBannerSitioBO;
 import com.flystore.modulos.contenido.aplicacion.IContenidoSitioBO;
+import com.flystore.modulos.contenido.aplicacion.ILineaInicioBO;
 import com.flystore.modulos.contenido.aplicacion.ISeccionInicioBO;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
@@ -23,24 +24,27 @@ public class ContenidoController {
     private final IBannerSitioBO bannerBO;
     private final ISeccionInicioBO seccionBO;
     private final IContenidoSitioBO contenidoBO;
+    private final ILineaInicioBO lineaBO;
     private final SesionOpcional sesion;
 
     public ContenidoController(IBannerSitioBO bannerBO, ISeccionInicioBO seccionBO, IContenidoSitioBO contenidoBO,
-            SesionOpcional sesion) {
+            ILineaInicioBO lineaBO, SesionOpcional sesion) {
         this.bannerBO = bannerBO;
         this.seccionBO = seccionBO;
         this.contenidoBO = contenidoBO;
+        this.lineaBO = lineaBO;
         this.sesion = sesion;
     }
 
-    /** Todo lo editable del inicio: carrusel, tarjetas promocionales, filas de productos y textos. */
+    /** Todo lo editable del inicio: carrusel, tarjetas promocionales, filas de productos, textos y líneas. */
     @GetMapping("/inicio")
     public ResponseEntity<ContenidoInicioDTO> obtenerInicio(HttpServletRequest request) {
         return ResponseEntity.ok(new ContenidoInicioDTO(
                 bannerBO.listarActivos(IBannerSitioBO.CARRUSEL),
                 bannerBO.listarActivos(IBannerSitioBO.PROMOCION),
                 seccionBO.obtenerSeccionesPublicas(sesion.usuario(request).orElse(null)),
-                contenidoBO.obtenerTextos().textos()));
+                contenidoBO.obtenerTextos().textos(),
+                lineaBO.listarLineas()));
     }
 
     /** Textos del sitio (descripción de la tienda y contacto del pie de página). */

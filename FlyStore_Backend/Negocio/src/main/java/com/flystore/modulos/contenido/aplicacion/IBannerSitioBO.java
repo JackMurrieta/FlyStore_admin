@@ -20,11 +20,24 @@ public interface IBannerSitioBO {
     /** Solo los activos de la ubicación, en su orden (tienda). */
     List<BannerDTO> listarActivos(String ubicacion);
 
-    /** Alta al final de la ubicación. Un slide del carrusel necesita foto. */
-    BannerDTO crearBanner(GuardarBannerPeticionDTO peticion, ArchivoImagen imagen);
+    /** Alta al final de la ubicación. Un slide del carrusel necesita foto; la de celular es opcional. */
+    BannerDTO crearBanner(GuardarBannerPeticionDTO peticion, ArchivoImagen imagen, ArchivoImagen imagenMovil);
 
-    /** Cambia textos, enlace, estado y, si llega, la foto. La ubicación no cambia. */
-    BannerDTO editarBanner(Long idBanner, GuardarBannerPeticionDTO peticion, ArchivoImagen imagen);
+    /** Alta sin foto de celular. */
+    default BannerDTO crearBanner(GuardarBannerPeticionDTO peticion, ArchivoImagen imagen) {
+        return crearBanner(peticion, imagen, null);
+    }
+
+    /**
+     * Cambia textos, enlace, estado y, si llegan, la foto y la de celular. La ubicación no cambia.
+     * Con quitar_imagen_movil se borra la foto de celular.
+     */
+    BannerDTO editarBanner(Long idBanner, GuardarBannerPeticionDTO peticion, ArchivoImagen imagen, ArchivoImagen imagenMovil);
+
+    /** Cambio sin foto de celular nueva. */
+    default BannerDTO editarBanner(Long idBanner, GuardarBannerPeticionDTO peticion, ArchivoImagen imagen) {
+        return editarBanner(idBanner, peticion, imagen, null);
+    }
 
     void eliminarBanner(Long idBanner);
 

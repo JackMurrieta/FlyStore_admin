@@ -15,7 +15,7 @@ public final class ContenidoMapper {
 
     public static BannerDTO aBannerDTO(BannerSitio banner) {
         return new BannerDTO(banner.getId(), banner.getUbicacion(), banner.getTitulo(), banner.getSubtitulo(),
-                banner.getTextoBoton(), banner.getEnlace(), banner.getImagenUrl(), numero(banner.getOrden()),
+                banner.getTextoBoton(), banner.getEnlace(), banner.getImagenUrl(), banner.getImagenMovilUrl(), numero(banner.getOrden()),
                 !Boolean.FALSE.equals(banner.getActivo()));
     }
 

@@ -79,4 +79,17 @@ class ContenidoSitioBOTest {
         mapa.put("contacto.whatsapp", null);
         assertEquals("", bo().guardarTextos(new TextosSitioDTO(mapa)).textos().get("contacto.whatsapp"));
     }
+
+    @Test void losValoresPorPrefijoNoSeMezclanConLosTextosDelSitio() {
+        guardado("linea.caps.titulo", "Gorras");
+        guardado("contacto.correo", "hola@flystore.mx");
+        var bo = bo();
+        assertEquals(Map.of("linea.caps.titulo", "Gorras"), bo.obtenerValores("linea."));
+        bo.guardarValor("linea.caps.imagen_movil", "https://x/y.png");
+        assertEquals("https://x/y.png", guardados.get("linea.caps.imagen_movil").getValor());
+        assertFalse(bo.obtenerTextos().textos().containsKey("linea.caps.titulo"));
+        int antes = escrituras;
+        bo.guardarValor("linea.caps.titulo", "Gorras");
+        assertEquals(antes, escrituras, "sin cambios no se escribe");
+    }
 }

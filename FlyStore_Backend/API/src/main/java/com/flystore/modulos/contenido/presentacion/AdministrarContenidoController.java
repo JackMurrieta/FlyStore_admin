@@ -3,12 +3,15 @@ package com.flystore.modulos.contenido.presentacion;
 import com.flystore.compartido.presentacion.ArchivosSubidos;
 import com.flystore.contratos.contenido.BannerDTO;
 import com.flystore.contratos.contenido.GuardarBannerPeticionDTO;
+import com.flystore.contratos.contenido.GuardarLineaPeticionDTO;
+import com.flystore.contratos.contenido.LineaInicioDTO;
 import com.flystore.contratos.contenido.GuardarSeccionInicioPeticionDTO;
 import com.flystore.contratos.contenido.OrdenarPeticionDTO;
 import com.flystore.contratos.contenido.SeccionInicioAdminDTO;
 import com.flystore.contratos.contenido.TextosSitioDTO;
 import com.flystore.modulos.contenido.aplicacion.IBannerSitioBO;
 import com.flystore.modulos.contenido.aplicacion.IContenidoSitioBO;
+import com.flystore.modulos.contenido.aplicacion.ILineaInicioBO;
 import com.flystore.modulos.contenido.aplicacion.ISeccionInicioBO;
 import jakarta.validation.Valid;
 import java.io.IOException;
@@ -22,7 +25,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Contenido del sitio (panel, ADMIN y EMPLEADO): slides del carrusel y tarjetas promocionales,
- * filas de productos del inicio y textos del sitio. Los cambios se ven en la tienda de inmediato.
+ * tarjetas de las líneas, filas de productos del inicio y textos del sitio. Los cambios se ven en la
+ * tienda de inmediato.
  */
 @RestController
 @RequestMapping("/api/admin/contenido")
@@ -32,11 +36,14 @@ public class AdministrarContenidoController {
     private final IBannerSitioBO bannerBO;
     private final ISeccionInicioBO seccionBO;
     private final IContenidoSitioBO contenidoBO;
+    private final ILineaInicioBO lineaBO;
 
-    public AdministrarContenidoController(IBannerSitioBO bannerBO, ISeccionInicioBO seccionBO, IContenidoSitioBO contenidoBO) {
+    public AdministrarContenidoController(IBannerSitioBO bannerBO, ISeccionInicioBO seccionBO, IContenidoSitioBO contenidoBO,
+            ILineaInicioBO lineaBO) {
         this.bannerBO = bannerBO;
         this.seccionBO = seccionBO;
         this.contenidoBO = contenidoBO;
+        this.lineaBO = lineaBO;
     }
 
     // ===== Carrusel y tarjetas promocionales =====
@@ -47,19 +54,26 @@ public class AdministrarContenidoController {
         return ResponseEntity.ok(bannerBO.listarBanners(ubicacion));
     }
 
-    /** Parte «banner» (JSON) y parte «imagen» (obligatoria para un slide del carrusel). */
+    /**
+     * Parte «banner» (JSON), parte «imagen» (obligatoria para un slide del carrusel) y parte opcional
+     * «imagen_movil» (foto para celular).
+     */
     @PostMapping(value = "/banners", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BannerDTO> crearBanner(@RequestPart("banner") GuardarBannerPeticionDTO peticion,
-            @RequestPart(name = "imagen", required = false) MultipartFile imagen) throws IOException {
-        return ResponseEntity.status(HttpStatus.CREATED).body(bannerBO.crearBanner(peticion, ArchivosSubidos.imagen(imagen)));
+            @RequestPart(name = "imagen", required = false) MultipartFile imagen,
+            @RequestPart(name = "imagen_movil", required = false) MultipartFile imagenMovil) throws IOException {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(bannerBO.crearBanner(peticion, ArchivosSubidos.imagen(imagen), ArchivosSubidos.imagen(imagenMovil)));
     }
 
-    /** Sin parte «imagen» se conserva la foto actual. */
+    /** Sin parte «imagen» o «imagen_movil» se conserva esa foto. */
     @PutMapping(value = "/banners/{idBanner}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<BannerDTO> editarBanner(@PathVariable Long idBanner,
             @RequestPart("banner") GuardarBannerPeticionDTO peticion,
-            @RequestPart(name = "imagen", required = false) MultipartFile imagen) throws IOException {
-        return ResponseEntity.ok(bannerBO.editarBanner(idBanner, peticion, ArchivosSubidos.imagen(imagen)));
+            @RequestPart(name = "imagen", required = false) MultipartFile imagen,
+            @RequestPart(name = "imagen_movil", required = false) MultipartFile imagenMovil) throws IOException {
+        return ResponseEntity.ok(bannerBO.editarBanner(idBanner, peticion,
+                ArchivosSubidos.imagen(imagen), ArchivosSubidos.imagen(imagenMovil)));
     }
 
     @DeleteMapping("/banners/{idBanner}")
@@ -73,6 +87,23 @@ public class AdministrarContenidoController {
     public ResponseEntity<List<BannerDTO>> ordenarBanners(@RequestParam String ubicacion,
             @Valid @RequestBody OrdenarPeticionDTO peticion) {
         return ResponseEntity.ok(bannerBO.ordenarBanners(ubicacion, peticion.ids()));
+    }
+
+    // ===== Tarjetas de las líneas (categorías) =====
+
+    @GetMapping("/lineas")
+    public ResponseEntity<List<LineaInicioDTO>> listarLineas() {
+        return ResponseEntity.ok(lineaBO.listarLineas());
+    }
+
+    /** Parte «linea» (JSON) y partes opcionales «imagen» e «imagen_movil»; sin ellas se conservan las fotos. */
+    @PutMapping(value = "/lineas/{idCategoria}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<LineaInicioDTO> editarLinea(@PathVariable Long idCategoria,
+            @RequestPart("linea") GuardarLineaPeticionDTO peticion,
+            @RequestPart(name = "imagen", required = false) MultipartFile imagen,
+            @RequestPart(name = "imagen_movil", required = false) MultipartFile imagenMovil) throws IOException {
+        return ResponseEntity.ok(lineaBO.editarLinea(idCategoria, peticion,
+                ArchivosSubidos.imagen(imagen), ArchivosSubidos.imagen(imagenMovil)));
     }
 
     // ===== Filas de productos del inicio =====

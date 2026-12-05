@@ -33,6 +33,10 @@ public class BannerSitio {
     @Column(name = "imagen_url", length = 500)
     private String imagenUrl;
 
+    /** Foto opcional para pantallas de celular (menos de 768 px); sin ella la tienda usa imagenUrl completa. */
+    @Column(name = "imagen_movil_url", length = 500)
+    private String imagenMovilUrl;
+
     @Column(nullable = false)
     private Integer orden;
 
@@ -92,6 +96,14 @@ public class BannerSitio {
 
     public void setImagenUrl(String imagenUrl) {
         this.imagenUrl = imagenUrl;
+    }
+
+    public String getImagenMovilUrl() {
+        return imagenMovilUrl;
+    }
+
+    public void setImagenMovilUrl(String imagenMovilUrl) {
+        this.imagenMovilUrl = imagenMovilUrl;
     }
 
     public Integer getOrden() {

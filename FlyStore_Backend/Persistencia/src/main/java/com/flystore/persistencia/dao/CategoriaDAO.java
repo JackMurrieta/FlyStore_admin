@@ -26,4 +26,8 @@ public class CategoriaDAO implements ICategoriaDAO {
     @Override public Optional<Categoria> obtenerPorId(Long id) {
         return id == null ? Optional.empty() : Optional.ofNullable(entityManager.find(Categoria.class, id));
     }
+
+    @Override @Transactional public Categoria guardar(Categoria categoria) {
+        return entityManager.merge(categoria);
+    }
 }

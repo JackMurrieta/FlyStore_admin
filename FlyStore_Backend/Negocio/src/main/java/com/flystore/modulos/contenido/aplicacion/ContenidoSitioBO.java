@@ -62,19 +62,38 @@ public class ContenidoSitioBO implements IContenidoSitioBO {
             var texto = valor == null ? "" : valor.trim();
             limpios.put(clave, texto.isEmpty() ? "" : regla.apply(texto));
         });
-        var ahora = OffsetDateTime.now(reloj);
-        limpios.forEach((clave, valor) -> {
-            var contenido = contenidoDAO.obtenerPorClave(clave).orElseGet(() -> {
-                var nuevo = new ContenidoSitio();
-                nuevo.setClave(clave);
-                return nuevo;
-            });
-            if (valor.equals(contenido.getValor())) return;
-            contenido.setValor(valor);
-            contenido.setFechaActualizacion(ahora);
-            contenidoDAO.guardar(contenido);
-        });
+        limpios.forEach(this::escribir);
         return obtenerTextos();
+    }
+
+    @Override
+    public Map<String, String> obtenerValores(String prefijo) {
+        var valores = new LinkedHashMap<String, String>();
+        if (prefijo == null || prefijo.isBlank()) return valores;
+        contenidoDAO.obtenerTodos().stream()
+                .filter(c -> c.getClave() != null && c.getClave().startsWith(prefijo))
+                .forEach(c -> valores.put(c.getClave(), c.getValor() == null ? "" : c.getValor()));
+        return valores;
+    }
+
+    @Override
+    @Transactional
+    public void guardarValor(String clave, String valor) {
+        if (clave == null || clave.isBlank()) throw invalido("Falta la clave del contenido");
+        escribir(clave, valor == null ? "" : valor);
+    }
+
+    /** Guarda solo si el valor cambió. */
+    private void escribir(String clave, String valor) {
+        var contenido = contenidoDAO.obtenerPorClave(clave).orElseGet(() -> {
+            var nuevo = new ContenidoSitio();
+            nuevo.setClave(clave);
+            return nuevo;
+        });
+        if (valor.equals(contenido.getValor())) return;
+        contenido.setValor(valor);
+        contenido.setFechaActualizacion(OffsetDateTime.now(reloj));
+        contenidoDAO.guardar(contenido);
     }
 
     private static Map<String, UnaryOperator<String>> claves() {
